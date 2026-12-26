@@ -1,0 +1,6 @@
+interface:
+  display_name: "Thread Handoff"
+  short_description: "Save unfinished work for a fresh development thread"
+  default_prompt: "Use $thread-handoff to capture the remaining work in CONTINUATION.md."
+policy:
+  allow_implicit_invocation: false

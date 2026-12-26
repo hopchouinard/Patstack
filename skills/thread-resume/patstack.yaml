@@ -1,0 +1,18 @@
+patstack: skill-manifest/0.1
+id: thread-resume
+version: "0.1.0"
+summary: Continue unfinished development work from a thread handoff when the user asks to resume from a continuation document. Excludes native session history, résumé writing, checkpoint creation and summary-only requests.
+lifecycle:
+  discover:
+    steps: SKILL.md#discovery
+  bootstrap: core
+  resolve: core
+  persist: core
+  execute:
+    steps: SKILL.md#execution
+  validate:
+    steps: SKILL.md#validation
+contracts: []
+topics: []
+effects: workspace-write
+verification: []

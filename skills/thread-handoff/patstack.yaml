@@ -1,0 +1,18 @@
+patstack: skill-manifest/0.1
+id: thread-handoff
+version: "0.1.0"
+summary: Capture unfinished development work for a fresh thread when the user requests a thread handoff or continuation checkpoint. Do not trigger for ordinary summaries, native session resume, or implementation.
+lifecycle:
+  discover:
+    steps: SKILL.md#discovery
+  bootstrap: core
+  resolve: core
+  persist: core
+  execute:
+    steps: SKILL.md#execution
+  validate:
+    steps: SKILL.md#validation
+contracts: []
+topics: []
+effects: workspace-write
+verification: []
