@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0024
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Profile applicability
 topic: patstack.profile-applicability
 statement: >-
@@ -38,13 +38,17 @@ rationale: >-
   for operators who work for several organizations; run-context selection is
   weakest, because the run context is often set by repository-controlled
   tooling.
+selected: all-installed-profiles
+value: all-installed-profiles
+approved_by: Patrick Chouinard
+approved_on: "2026-12-29"
 ---
 
 # ADR-0024: Profile applicability
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-29 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
@@ -93,15 +97,22 @@ Option A for core 0.1. It fails safe: mandates over-apply and surface as visible
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-29, as recommended: option A (`all-installed-profiles`), which answers Q6. The maintainer works for one organization, on several machines.
+
+Two effects were stated when the question was asked:
+
+- An organization's mandates also apply in personal and open-source repositories on the same machine, and its policy text can appear in their run reports.
+- Each machine applies the profiles installed on it, so results differ between machines whose profiles differ. Keeping them in step is a matter of distribution ([ADR-0013](0013-profile-distribution.md)), not of this decision.
+
+A later need to select profiles per repository, such as a second organization, calls for a new ADR that supersedes this one.
 
 ## Consequences
 
 - `core/KNOWLEDGE-RESOLUTION.md` (area KNR) loads every installed profile in its discovery order and refers to this ADR for applicability; `core/DECISION-RECORDS.md` notes it in its table of stores. Authority, conflicts and exception validity are unaffected by the choice.
-- Choosing option B adds a variable to the run-context table and a filter to discovery. Choosing option C adds a selection step to discovery, a new data document kind with its own schema, and a rule for unmapped repositories.
+- Option B would have added a variable to the run-context table and a filter to discovery. Option C would have added a selection step to discovery, a new data document kind with its own schema, and a rule for unmapped repositories.
+- This decision settles profile applicability for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-KNR-001, PS-KNR-053
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-KNR-001, PS-KNR-053
+None. This ADR is approved.

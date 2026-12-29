@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-KNR
-- Depends on proposed ADRs: ADR-0012, ADR-0013, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0023, ADR-0024
+- Depends on proposed ADRs: ADR-0013, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0023
 
 ## Purpose
 
@@ -47,7 +47,7 @@ It cites, and never restates:
 
 ## Conventions
 
-Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision and ADR-0025 about invalid organization baselines, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
+Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0024 about profile applicability and ADR-0025 about invalid organization baselines, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
 
 ## 1. The run context
 
@@ -108,14 +108,14 @@ All reads are core reads (PS-EXE-012).
 1. Run context (`PATSTACK_*` variables, section 1; defaults when absent); containment check (PS-KNR-014).
 2. Skill package: manifest, core instruction block version (the core in force), reference standards.
 3. User root: `<user root>/<CONTRACT>.md` for each declared contract type.
-4. Installed profiles: `<user root>/profiles/team/<profile-id>/<CONTRACT>.md` for each declared contract type, and every `<user root>/profiles/organization/<profile-id>/*.md` baseline of any contract type (PS-KNR-016). Which installed profiles apply to which repository is ADR-0024 (recommended: all).
+4. Installed profiles: `<user root>/profiles/team/<profile-id>/<CONTRACT>.md` for each declared contract type, and every `<user root>/profiles/organization/<profile-id>/*.md` baseline of any contract type (PS-KNR-016). Every installed profile applies to every repository (ADR-0024).
 5. Repository: `<repo root>/<CONTRACT>.md` for each declared contract type, at the trusted revision and in the working tree (PS-KNR-011); if provisional content exists in an interactive run, the one `patstack.provisional` question (PS-AUT-007).
 6. Task instructions of the current run (invocation text only, PS-AUT-015).
 7. Observations: skill-specific inspection of repository content, including host memory files (ADR-0020).
 
 A declared contract type is the `contract` value of an entry of the manifest `contracts[]`, primary or consumed. `<CONTRACT>.md` is the contract type upper-cased plus `.md` (PS-CNT-002): `tech-stack` gives `TECH-STACK.md`.
 
-**PS-KNR-001** [trace] Discovery MUST consult exactly the locations of the discovery order (this section), in order: every scope root for each contract type the manifest declares, plus every installed organization baseline of any contract type; nothing else is a knowledge source. (proposed: ADR-0013, ADR-0024)
+**PS-KNR-001** [trace] Discovery MUST consult exactly the locations of the discovery order (this section), in order: every scope root for each contract type the manifest declares, plus every installed organization baseline of any contract type; nothing else is a knowledge source. (proposed: ADR-0013)
 
 ### 3.1 Scope roots
 
@@ -132,7 +132,7 @@ The repository root is the version-control top-level directory of the working tr
 5. Any other Markdown file directly in an organization profile directory is misnamed: a file whose name ends in `.md` or `.markdown`, in any letter case, does not start with `.`, does not match the pattern of rule 4, and whose lower-cased stem is not reserved. Examples are `review.md`, `TECH_STACK.md`, `REVIEW.MD` and `REVIEW copy.md`. Its name alone decides; the file is not read and not listed in `sources`. An `invalid-source` finding coded `schema-invalid` names it in its evidence with an `org/<profile-id>:` path token, and it blocks the run (PS-KNR-053). Files with any other extension or none, hidden files and subdirectories are not consulted and not reported.
 6. A Markdown file directly in `<user root>/profiles/organization/`, outside every profile directory, is misplaced: a file whose name ends in `.md` or `.markdown`, in any letter case, does not start with `.`, and whose lower-cased stem is not reserved. `REVIEW.md` there is misplaced; `README.md` is not. Its name and location alone decide; the file is not read and not listed in `sources`. An `invalid-source` finding coded `schema-invalid` names it in its evidence with a `user:` path token, and it blocks the run (PS-KNR-053). Other files there, and files directly in `profiles/team/`, are not consulted and not reported.
 7. When a finding names a file or subdirectory whose name holds a character the path token format does not allow, such as a space, that character is written as `_`.
-8. Every installed profile applies to every run on the machine (ADR-0024, recommended option).
+8. Every installed profile applies to every run on the machine (ADR-0024).
 
 **PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load. (proposed: ADR-0013)
 
@@ -275,7 +275,7 @@ An excluded document provides nothing: it supplies no effective item, it does no
 
 An organization's `must` items yield only to a valid exception (PS-AUT-005). A run that excluded an unreadable organization baseline and carried on would waive all of its mandates at once, with nobody approving it, so the run stops instead (ADR-0025, approved).
 
-**PS-KNR-053** [trace] When an installed organization baseline fails any step of the validation order, an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, file and subdirectory with the code of its `invalid-source` finding. (proposed: ADR-0013, ADR-0024)
+**PS-KNR-053** [trace] When an installed organization baseline fails any step of the validation order, an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, file and subdirectory with the code of its `invalid-source` finding. (proposed: ADR-0013)
 
 A misnamed or misplaced file blocks because the filename and the location are part of the format (PS-CNT-050). `review.md` in a profile directory, or `REVIEW.md` beside the profile directories, may hold mandates that would otherwise go unread without anyone noticing, so the run stops until the operator renames, moves or removes it.
 
@@ -330,7 +330,7 @@ The subject of an action is the set of repository-relative paths it reads or cha
 
 `applies_to` entries are POSIX globs relative to the repository root, matched against whole paths: `*` matches any run of characters within one path segment, `?` matches one character other than `/`, and `**` as a whole segment matches zero or more segments. No other character is special.
 
-**PS-KNR-018** [judged] The subject of an action MUST be taken as the set of repository-relative paths it reads or changes, and matching it against `applies_to` globs is a judgment: an item with `applies_to` applies to an action when at least one path of the subject matches one of its globs, and an exception waives a mandatory item for an action only when every path of the subject matches one of the exception's globs. Floor: PS-KNR-003 (the resolution or finding cites the item). Rubric: RUB-013. (proposed: ADR-0012)
+**PS-KNR-018** [judged] The subject of an action MUST be taken as the set of repository-relative paths it reads or changes, and matching it against `applies_to` globs is a judgment: an item with `applies_to` applies to an action when at least one path of the subject matches one of its globs, and an exception waives a mandatory item for an action only when every path of the subject matches one of the exception's globs. Floor: PS-KNR-003 (the resolution or finding cites the item). Rubric: RUB-013.
 
 The asymmetry is deliberate: a requirement reaches every action it touches, and a waiver never stretches past the paths it names. An action that can be split by path is split, so that the waived part and the unwaived part are governed separately.
 
@@ -554,7 +554,7 @@ The last three rows show why profile maintainers benefit from running the static
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |
@@ -562,5 +562,5 @@ The last three rows show why profile maintainers benefit from running the static
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0021](../docs/adr/0021-shared-vendor-filenames.md) | Shared vendor filenames | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
-| [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Proposed |
+| [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Approved |
 | [ADR-0025](../docs/adr/0025-invalid-organization-baselines.md) | Invalid organization baselines | Approved |

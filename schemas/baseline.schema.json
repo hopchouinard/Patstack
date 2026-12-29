@@ -30,7 +30,7 @@
       "$ref": "urn:patstack:schema:common:0.1#/$defs/semver"
     },
     "exception_approvers": {
-      "$comment": "Names accountable for approving exceptions to this baseline's must items, matched by string; an accountability label, not authentication. Absent means its mandatory items cannot be waived. PS-AUT-008. Proposed: ADR-0012.",
+      "$comment": "Names accountable for approving exceptions to this baseline's must items, matched by string; an accountability label, not authentication. Absent means its mandatory items cannot be waived. PS-AUT-008. Decided: ADR-0012.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,

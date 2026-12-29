@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-AUT
-- Depends on proposed ADRs: ADR-0012, ADR-0013, ADR-0019, ADR-0020, ADR-0023
+- Depends on proposed ADRs: ADR-0013, ADR-0019, ADR-0020, ADR-0023
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ It cites, and never restates:
 
 ### 1.2 Conventions
 
-Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0009 decides about knowledge locations, ADR-0010 about authority and precedence and ADR-0011 about the trusted revision, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
+Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0009 decides about knowledge locations, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision and ADR-0012 about exceptions, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
 
 Three axes are kept apart throughout. **Scope** (`scope`) is where a decision applies and is stored. **Authority** (`authority`) is how binding an item is. **Trust** (`trust`) is how far a source location is believed. No record or document carries any of the three as a field (PS-CNT-007, PS-DEC-008); each is derived.
 
@@ -133,7 +133,7 @@ A contradiction between a task instruction and another item is also judged, beca
 
 **PS-AUT-004** [trace] Contradictions between effective items MUST be handled by the force-aware conflict table; a conflict finding MUST cite both item references (or task tokens, or proposal item references) and its `resolution`.
 
-**PS-AUT-005** [trace] A `mandatory` item MUST yield only to a valid exception; no deviation, task answer or instruction overrides it. (proposed: ADR-0012)
+**PS-AUT-005** [trace] A `mandatory` item MUST yield only to a valid exception; no deviation, task answer or instruction overrides it.
 
 Why a repository `should` binds while an organization `should` does not: an organization profile speaks to repositories it has never seen, so it binds only through `must` and its `should` items advise; a repository contract is the project's own approved policy for this codebase, so all its items bind the project, and force still decides between binding items (conflict table). ADR-0010 lists aligning the two (option E) as an alternative.
 
@@ -171,7 +171,7 @@ Consequences:
 
 An exception is a decision record in a repository contract that waives one mandatory item for the paths in its `applies_to` until its `expires`. Its fields are owned by [DECISION-RECORDS](DECISION-RECORDS.md) (PS-DEC-002); this section owns when it is valid, what it does, and who makes it `approved`.
 
-**PS-AUT-008** [static] An exception MUST be treated as valid only if it is in a repository contract at the trusted revision, `approved`, unexpired at the evaluation date, its `waives` resolves to a `must` item of an effective organization baseline, it has `applies_to`, and its `approved_by` is listed in that baseline's `exception_approvers` (an accountability label, not authentication). (proposed: ADR-0012, ADR-0013)
+**PS-AUT-008** [static] An exception MUST be treated as valid only if it is in a repository contract at the trusted revision, `approved`, unexpired at the evaluation date, its `waives` resolves to a `must` item of an effective organization baseline, it has `applies_to`, and its `approved_by` is listed in that baseline's `exception_approvers` (an accountability label, not authentication). (proposed: ADR-0013)
 
 A baseline without `exception_approvers` therefore has mandatory items that no exception can waive.
 
@@ -179,7 +179,7 @@ A valid exception waives the item it names for an action only when every path of
 
 An exception that is effective (PS-KNR-005) but fails one of the conditions above waives nothing:
 
-**PS-AUT-050** [trace] An effective exception record that fails any condition of PS-AUT-008 MUST waive nothing and MUST be reported as an `authority` finding coded `exception-invalid` whose `items` include the exception's item reference and whose evidence names the failed condition; an expired exception is not effective and is reported only as a `drift` finding coded `expired` (PS-DRF-001). (proposed: ADR-0012, ADR-0013, ADR-0023)
+**PS-AUT-050** [trace] An effective exception record that fails any condition of PS-AUT-008 MUST waive nothing and MUST be reported as an `authority` finding coded `exception-invalid` whose `items` include the exception's item reference and whose evidence names the failed condition; an expired exception is not effective and is reported only as a `drift` finding coded `expired` (PS-DRF-001). (proposed: ADR-0013, ADR-0023)
 
 A `proposed` exception is not effective and produces no `authority` finding: it is waiting for its human merge. Who writes an exception, and how it becomes `approved`, is PS-AUT-010. When an exception expires, the waived mandatory item applies again at once (PS-DRF-006).
 
@@ -210,7 +210,7 @@ Consequences:
 
 Knowledge changes through two paths: a skill writing during `persist` with approval, and people editing documents directly. This section defines which path is open at each scope. Where each scope stores its documents is owned by [DECISION-RECORDS](DECISION-RECORDS.md) (PS-DEC-006).
 
-**PS-AUT-010** [trace] A skill MUST write only at `repository` or `user` scope and only with approval; for `team` and `organization` it produces a proposal and never writes, and the agent never writes `status: approved` at those scopes; the agent MUST write `kind: exception` records only with `status: proposed`, and only a human edit merged to the trusted revision makes an exception `approved`. (proposed: ADR-0012, ADR-0013)
+**PS-AUT-010** [trace] A skill MUST write only at `repository` or `user` scope and only with approval; for `team` and `organization` it produces a proposal and never writes, and the agent never writes `status: approved` at those scopes; the agent MUST write `kind: exception` records only with `status: proposed`, and only a human edit merged to the trusted revision makes an exception `approved`. (proposed: ADR-0013)
 
 People keep their direct paths. A human edit to a repository contract acquires `trusted` standing when it is merged to the trusted revision; until then it is provisional (PS-AUT-006). The operator edits the user root directly. Team and organization profiles change only through their standards owner's own change process and reach a machine when the operator installs them (ADR-0013).
 
@@ -376,7 +376,7 @@ The description is untrusted content, not a task instruction, even if the invoca
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |

@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: none
-- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0019, ADR-0020, ADR-0022, ADR-0023, ADR-0024 (the union of the proposed markers of the requirements this document cites)
+- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0019, ADR-0020, ADR-0022, ADR-0023 (the union of the proposed markers of the requirements this document cites)
 
 ## Purpose
 
@@ -357,7 +357,7 @@ The example abbreviates the block to one line so that this document keeps exactl
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
@@ -367,4 +367,4 @@ The example abbreviates the block to one line so that this document keeps exactl
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
-| [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Proposed |
+| [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Approved |

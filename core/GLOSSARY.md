@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: none
-- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0023
+- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0023
 
 ## Purpose
 
@@ -67,7 +67,7 @@ The conventions of the core, including normative language, are defined in [core/
 | <a id="topic-family"></a>Topic family | `<contract-type>.*` in manifest `topics[]` | A declaration covering every topic `<contract-type>.<subject>` of one declared contract type, for questions a skill finds only at run time; an open `choice` or an `information` kind, never options (PS-PKG-013, PS-INT-052). | [SKILL-PACKAGE](SKILL-PACKAGE.md) |
 | <a id="task-topic"></a>Task topic | prefix `task.` | A topic about the current request only ("review staged changes only?"); never declared, never offered persistence, never persisted, never conflict-checked (PS-INT-014). | [INTERACTION-PROTOCOL](INTERACTION-PROTOCOL.md) |
 | <a id="force"></a>Force | `force` | The strength of an item: `must` (`MUST`, `MUST NOT`), `should` (`SHOULD`, `SHOULD NOT`) or `may` (`MAY`). An absent `force` on a contract record means `must`; baseline records state `force` explicitly (CHK-034). Task instructions and task answers have force `must`. | [INFORMATION-CONTRACTS](INFORMATION-CONTRACTS.md), [DECISION-RECORDS](DECISION-RECORDS.md) |
-| <a id="exception"></a>Exception | `kind: exception` | A decision record in a repository contract that waives one mandatory item for the paths in its required `applies_to` until its `expires` (proposed, ADR-0012). | [AUTHORITY](AUTHORITY.md), [DECISION-RECORDS](DECISION-RECORDS.md) |
+| <a id="exception"></a>Exception | `kind: exception` | A decision record in a repository contract that waives one mandatory item for the paths in its required `applies_to` until its `expires` (ADR-0012). | [AUTHORITY](AUTHORITY.md), [DECISION-RECORDS](DECISION-RECORDS.md) |
 | <a id="deviation"></a>Deviation | conflict resolution `deviation` | The operator's answer `deviate` (or `deviate-<n>`) to a `resolve` conflict question: it changes one topic's resolution for the current run, never the mode, is recorded in the conflict finding, and is never persisted; deviations from `mandatory` items do not exist. | [AUTHORITY](AUTHORITY.md) |
 | <a id="observed-practice"></a>Observed practice | authority `observation` | Evidence of what a repository currently does, found by inspection; never policy by itself. | [BOOTSTRAP-PROTOCOL](BOOTSTRAP-PROTOCOL.md) |
 | <a id="task"></a>Task | scope `task` | The current operator request and its temporary requirements; it lives for one run only. | [DECISION-RECORDS](DECISION-RECORDS.md) |
@@ -284,7 +284,7 @@ This document defines no requirements. The parity of its enumerations with `sche
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
