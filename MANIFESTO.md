@@ -2,7 +2,7 @@
 
 Pat Stack exists because agentic engineering keeps relearning the same project, asking the same questions, and forgetting the answers. Every session starts from a blank page, every agent improvises its own procedure, and every organization that wants its standards respected has to repeat them by hand. We think the fix is not a better prompt or a bigger catalogue of skills. It is a framework that makes knowledge, procedure and judgment each live where they belong, so that the work itself keeps them current.
 
-This manifesto states what Pat Stack aims for. How the core proposes to achieve each aim is linked beside it. Those mechanisms belong to core 0.1, which is a draft: apart from the document representation, the skill manifest format and the handling of invalid organization baselines, every one of them is a proposal, and the open design choices behind them are laid out as architecture decision records (ADRs) awaiting the maintainer's decision ([README, Status](README.md#status)).
+This manifesto states what Pat Stack aims for. How the core proposes to achieve each aim is linked beside it. Those mechanisms belong to core 0.1, which is a draft: apart from the document representation, the skill manifest format, knowledge locations and discovery, authority and precedence, the trusted revision and the handling of invalid organization baselines, every one of them is a proposal, and the open design choices behind them are laid out as architecture decision records (ADRs) awaiting the maintainer's decision ([README, Status](README.md#status)).
 
 ## Principles
 
@@ -48,11 +48,11 @@ Pat Stack never asks a language model to do what a conventional program can do m
 
 Five aims shape every governance mechanism in the core:
 
-1. **Observed is not approved.** What a repository currently does is evidence, not policy, so a bootstrap can never quietly turn technical debt into an official standard. Proposed in [BOOTSTRAP-PROTOCOL](core/BOOTSTRAP-PROTOCOL.md) and in the authority model of [ADR-0010](docs/adr/0010-authority-and-precedence.md).
-2. **Recommendations are not mandates.** A default shipped with a skill, or a team's preference, advises; it never binds the way an organization's mandatory requirements or a project's own approved decisions do. Proposed in [AUTHORITY](core/AUTHORITY.md) and [ADR-0010](docs/adr/0010-authority-and-precedence.md).
+1. **Observed is not approved.** What a repository currently does is evidence, not policy, so a bootstrap can never quietly turn technical debt into an official standard. Proposed in [BOOTSTRAP-PROTOCOL](core/BOOTSTRAP-PROTOCOL.md); the authority model behind it is decided by [ADR-0010](docs/adr/0010-authority-and-precedence.md).
+2. **Recommendations are not mandates.** A default shipped with a skill, or a team's preference, advises; it never binds the way an organization's mandatory requirements or a project's own approved decisions do. Decided by [ADR-0010](docs/adr/0010-authority-and-precedence.md) and defined in [AUTHORITY](core/AUTHORITY.md).
 3. **Exceptions are explicit and, as proposed in [ADR-0012](docs/adr/0012-exceptions.md), expire.** A waiver of a mandatory requirement names what it waives, where, why and until when; an expired waiver stops waiving.
 4. **Temporary stays temporary.** An answer given for one task is used for that task and forgotten, unless the operator explicitly chooses to keep it, and nothing moves to a broader scope without a separate, explicit choice. Proposed in [INTERACTION-PROTOCOL](core/INTERACTION-PROTOCOL.md) and [DECISION-RECORDS](core/DECISION-RECORDS.md).
-5. **Conflicts are surfaced.** When two authoritative sources disagree in a way precedence cannot settle, a human sees the conflict; an agent never interprets it away. Proposed in [AUTHORITY](core/AUTHORITY.md).
+5. **Conflicts are surfaced.** When two authoritative sources disagree in a way precedence cannot settle, a human sees the conflict; an agent never interprets it away. Decided by [ADR-0010](docs/adr/0010-authority-and-precedence.md) and defined in [AUTHORITY](core/AUTHORITY.md).
 
 ## What Pat Stack is not
 

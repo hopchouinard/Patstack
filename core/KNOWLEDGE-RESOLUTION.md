@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-KNR
-- Depends on proposed ADRs: ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0023, ADR-0024
+- Depends on proposed ADRs: ADR-0012, ADR-0013, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0023, ADR-0024
 
 ## Purpose
 
@@ -47,7 +47,7 @@ It cites, and never restates:
 
 ## Conventions
 
-Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest and ADR-0025 about invalid organization baselines, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
+Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision and ADR-0025 about invalid organization baselines, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
 
 ## 1. The run context
 
@@ -81,7 +81,7 @@ Reading the run context is the first step of `discover`:
 5. The evaluation date of the run is `PATSTACK_EVALUATION_DATE` when set, else the current UTC calendar date read once. It is recorded in the run report `evaluation_date`, and every expiry and drift comparison of the run uses it; no check reads the clock again.
 6. Context containment (section 4) is checked after validation succeeds.
 
-**PS-KNR-013** [trace] The run context MUST consist exactly of the variables of the run-context table, each read once at the start of `discover` and applied with its default, validation and failure behaviour: a set variable that fails validation, including one set to the empty string, makes `discover` `failed`, with the variable named in the evidence of an `invalid-source` finding coded `schema-invalid`; the evaluation date is a UTC calendar date fixed once for the run. (proposed: ADR-0009, ADR-0019)
+**PS-KNR-013** [trace] The run context MUST consist exactly of the variables of the run-context table, each read once at the start of `discover` and applied with its default, validation and failure behaviour: a set variable that fails validation, including one set to the empty string, makes `discover` `failed`, with the variable named in the evidence of an `invalid-source` finding coded `schema-invalid`; the evaluation date is a UTC calendar date fixed once for the run. (proposed: ADR-0019)
 
 ## 2. Inputs
 
@@ -115,7 +115,7 @@ All reads are core reads (PS-EXE-012).
 
 A declared contract type is the `contract` value of an entry of the manifest `contracts[]`, primary or consumed. `<CONTRACT>.md` is the contract type upper-cased plus `.md` (PS-CNT-002): `tech-stack` gives `TECH-STACK.md`.
 
-**PS-KNR-001** [trace] Discovery MUST consult exactly the locations of the discovery order (this section), in order: every scope root for each contract type the manifest declares, plus every installed organization baseline of any contract type; nothing else is a knowledge source. (proposed: ADR-0009, ADR-0013, ADR-0024)
+**PS-KNR-001** [trace] Discovery MUST consult exactly the locations of the discovery order (this section), in order: every scope root for each contract type the manifest declares, plus every installed organization baseline of any contract type; nothing else is a knowledge source. (proposed: ADR-0013, ADR-0024)
 
 ### 3.1 Scope roots
 
@@ -134,7 +134,7 @@ The repository root is the version-control top-level directory of the working tr
 7. When a finding names a file or subdirectory whose name holds a character the path token format does not allow, such as a space, that character is written as `_`.
 8. Every installed profile applies to every run on the machine (ADR-0024, recommended option).
 
-**PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load. (proposed: ADR-0009, ADR-0013)
+**PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load. (proposed: ADR-0013)
 
 ### 3.3 What is never a knowledge source
 
@@ -158,7 +158,7 @@ A repository is the content under review. If it could supply the user root, a pr
 4. Each profile directory is checked when step 4 lists it, so a symbolic link inside the user root that points into the repository is caught.
 5. Every symbolic link followed while resolving one of these paths also lies outside the repository root. A link lies where its own directory resolves to, whatever it points at. Otherwise a chain from the user root through a link inside the repository to a directory outside it would pass, although the repository chooses where it ends.
 
-**PS-KNR-014** [trace] The user root, every profile directory and the run report path, after symlink resolution, and every symbolic link followed in resolving them, MUST lie outside the repository root; otherwise `discover` is `blocked` with an `authority` finding coded `context-in-repository`. (proposed: ADR-0009, ADR-0019, ADR-0023)
+**PS-KNR-014** [trace] The user root, every profile directory and the run report path, after symlink resolution, and every symbolic link followed in resolving them, MUST lie outside the repository root; otherwise `discover` is `blocked` with an `authority` finding coded `context-in-repository`. (proposed: ADR-0019, ADR-0023)
 
 The finding's severity is fixed by [AUTHORITY section 15](AUTHORITY.md#15-authority-and-conflict-findings).
 
@@ -185,7 +185,7 @@ A file read at a discovery location that carries no valid schema tag, or whose t
 
 AUTHORITY owns what the trusted revision means and which content is admitted (PS-AUT-006, PS-AUT-007). This section owns how the trusted revision is determined, how both versions of each repository document are read, and how their differences are listed.
 
-**PS-KNR-011** [trace] The trusted revision MUST be `PATSTACK_BASE_REF` when set; else, when the repository has a remote-tracking branch, the tip of the default branch as known locally (`refs/remotes/origin/HEAD`); else, when version control has no remote-tracking branch, `HEAD`; else the working tree when there is no version control. When version control exists but the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, or no commit), there is no trusted revision and every repository Pat Stack document is provisional. When a trusted revision exists, repository Pat Stack documents MUST be read at it and in the working tree, and every difference MUST be listed: a document added or removed as a whole as one difference, front matter fields changed, item ids added, removed or changed, and the heading of each section whose other text changed; a rendering of the list MUST show at most 20 lines, followed by the count of the rest. (proposed: ADR-0011, ADR-0019)
+**PS-KNR-011** [trace] The trusted revision MUST be `PATSTACK_BASE_REF` when set; else, when the repository has a remote-tracking branch, the tip of the default branch as known locally (`refs/remotes/origin/HEAD`); else, when version control has no remote-tracking branch, `HEAD`; else the working tree when there is no version control. When version control exists but the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, or no commit), there is no trusted revision and every repository Pat Stack document is provisional. When a trusted revision exists, repository Pat Stack documents MUST be read at it and in the working tree, and every difference MUST be listed: a document added or removed as a whole as one difference, front matter fields changed, item ids added, removed or changed, and the heading of each section whose other text changed; a rendering of the list MUST show at most 20 lines, followed by the count of the rest. (proposed: ADR-0019)
 
 ### 6.1 Determining the trusted revision
 
@@ -275,7 +275,7 @@ An excluded document provides nothing: it supplies no effective item, it does no
 
 An organization's `must` items yield only to a valid exception (PS-AUT-005). A run that excluded an unreadable organization baseline and carried on would waive all of its mandates at once, with nobody approving it, so the run stops instead (ADR-0025, approved).
 
-**PS-KNR-053** [trace] When an installed organization baseline fails any step of the validation order, an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, file and subdirectory with the code of its `invalid-source` finding. (proposed: ADR-0009, ADR-0013, ADR-0024)
+**PS-KNR-053** [trace] When an installed organization baseline fails any step of the validation order, an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, file and subdirectory with the code of its `invalid-source` finding. (proposed: ADR-0013, ADR-0024)
 
 A misnamed or misplaced file blocks because the filename and the location are part of the format (PS-CNT-050). `review.md` in a profile directory, or `REVIEW.md` beside the profile directories, may hold mandates that would otherwise go unread without anyone noticing, so the run stops until the operator renames, moves or removes it.
 
@@ -309,7 +309,7 @@ The baselines of the primary contract's type are also the discovery fact "an org
 
 An item is a rule or a decision record. Rules have no status, topic, `expires` or `applies_to`; their force comes from their keyword (PS-CNT-004). Decision records carry those fields (PS-DEC-001).
 
-**PS-KNR-005** [trace] An item MUST be effective if and only if its document is valid and admitted by trust rules (PS-AUT-006, PS-AUT-007), its document or record status is `approved` (baselines have no status), it is not superseded, revoked or withdrawn, its `expires` is absent or not before the evaluation date, and its `applies_to` (if any) matches the subject of the action (PS-KNR-018). (proposed: ADR-0011)
+**PS-KNR-005** [trace] An item MUST be effective if and only if its document is valid and admitted by trust rules (PS-AUT-006, PS-AUT-007), its document or record status is `approved` (baselines have no status), it is not superseded, revoked or withdrawn, its `expires` is absent or not before the evaluation date, and its `applies_to` (if any) matches the subject of the action (PS-KNR-018).
 
 Applied to each kind of item:
 
@@ -356,7 +356,7 @@ Topics with prefix `task.` take candidates only from task answers and task instr
 
 An item with `applies_to` is a candidate only for the actions it applies to (PS-KNR-018), and an exception removes one only for the actions it covers. So a topic can have one resolution for some paths and another, or none, for the rest. Each is its own `resolved` entry; an entry that holds for some paths only carries `applies_to` with the globs of the record or exception that limits it ([RUN-REPORT](RUN-REPORT.md) section 3). A question about the paths left open is not a question about a resolved topic, and it says which paths it concerns.
 
-**PS-KNR-006** [trace] For each topic and action, resolution MUST select at most one item, task answer, task instruction or accepted proposal item by PS-AUT-003 and PS-AUT-004, MUST NOT select a candidate whose authority is `observation`, and MUST record every displaced effective item in `overridden`. (proposed: ADR-0010, ADR-0023)
+**PS-KNR-006** [trace] For each topic and action, resolution MUST select at most one item, task answer, task instruction or accepted proposal item by PS-AUT-003 and PS-AUT-004, MUST NOT select a candidate whose authority is `observation`, and MUST record every displaced effective item in `overridden`. (proposed: ADR-0023)
 
 ### 10.2 Rules are cumulative
 
@@ -368,7 +368,7 @@ Every effective rule applies at once, in addition to the resolved topics; a late
 
 Several steps choose among items that are equal for the purposes of authority: agreeing candidates at the same level, the numbering of items in a conflict question, and the order of `overridden`. These choices follow one ordering.
 
-**PS-KNR-050** [trace] Where resolution orders candidates of equal authority, the order MUST be: the discovery order step of the candidate's source (section 3; a document written by `persist` takes the step of its location), then its path token in code-point order, then its item id in code-point order, with task tokens and proposal item references after all item references in code-point order; among agreeing candidates of the selected level the first is cited as the resolution, the items of a conflict question are numbered in this order (`follow-1`, `deviate-1`), and `overridden` entries are listed in this order. (proposed: ADR-0009)
+**PS-KNR-050** [trace] Where resolution orders candidates of equal authority, the order MUST be: the discovery order step of the candidate's source (section 3; a document written by `persist` takes the step of its location), then its path token in code-point order, then its item id in code-point order, with task tokens and proposal item references after all item references in code-point order; among agreeing candidates of the selected level the first is cited as the resolution, the items of a conflict question are numbered in this order (`follow-1`, `deviate-1`), and `overridden` entries are listed in this order.
 
 ## 11. Lookup before asking
 
@@ -397,7 +397,7 @@ After each `persist` entry:
 2. effective items are recomputed;
 3. topics resolved after the recomputation use the recomputed items.
 
-**PS-KNR-015** [trace] After a `persist` entry, every document it wrote MUST be appended to `sources` with `loaded_in: persist` and effective items recomputed; items this run's `persist` wrote apply for the rest of the run with the authority of their location and are never provisional within the run. (proposed: ADR-0011, ADR-0023)
+**PS-KNR-015** [trace] After a `persist` entry, every document it wrote MUST be appended to `sources` with `loaded_in: persist` and effective items recomputed; items this run's `persist` wrote apply for the rest of the run with the authority of their location and are never provisional within the run. (proposed: ADR-0023)
 
 The mode selected in `discover` does not change when an approved bootstrap proposal is written (PS-SKL-003).
 
@@ -407,7 +407,7 @@ A consumed contract is knowledge the skill uses but does not bootstrap. Its abse
 
 A declared consumed contract is absent at every scope root when discovery finds no document of its type at the repository root, at the user root, in any installed profile directory, or among the skill's reference standards. A document that exists but is invalid is not absent; it is reported under section 7.
 
-**PS-KNR-017** [trace] A declared consumed contract that is absent at every scope root MUST produce a `knowledge-gap` finding coded `contract-missing` (`info`), and the run continues. (proposed: ADR-0009)
+**PS-KNR-017** [trace] A declared consumed contract that is absent at every scope root MUST produce a `knowledge-gap` finding coded `contract-missing` (`info`), and the run continues.
 
 When the operator later keeps an answer for that contract type at `repository` or `user` scope, `persist` proposes creating the contract in minimal form (PS-DEC-013). Other knowledge gaps are detected and reported by [GOVERNANCE-DRIFT](GOVERNANCE-DRIFT.md) (PS-DRF-009).
 
@@ -434,7 +434,7 @@ Each `sources` entry carries the path token, the trust assigned by PS-AUT-006, a
 
 **PS-KNR-003** [trace] Every consulted source MUST appear in the run report `sources` with its path token, trust and validity. (proposed: ADR-0023)
 
-**PS-KNR-052** [trace] `sources` MUST list exactly: the skill manifest and each declared reference standard read in step 2 of section 3; every file read at the locations of steps 3 to 5, valid or not, once per version read (a repository document at the trusted revision with trust `trusted`, and its working-tree version, when it differs or when there is no trusted revision, with trust `provisional`); every file whose content the observation steps of step 7 used, including host memory files, with trust `untrusted`; and every document written by `persist`. `SKILL.md`, templates, files that do not exist, run reports and proposals are never listed. (proposed: ADR-0011, ADR-0020, ADR-0023)
+**PS-KNR-052** [trace] `sources` MUST list exactly: the skill manifest and each declared reference standard read in step 2 of section 3; every file read at the locations of steps 3 to 5, valid or not, once per version read (a repository document at the trusted revision with trust `trusted`, and its working-tree version, when it differs or when there is no trusted revision, with trust `provisional`); every file whose content the observation steps of step 7 used, including host memory files, with trust `untrusted`; and every document written by `persist`. `SKILL.md`, templates, files that do not exist, run reports and proposals are never listed. (proposed: ADR-0020, ADR-0023)
 
 ## 15. Determinism guarantee
 
@@ -551,9 +551,9 @@ The last three rows show why profile maintainers benefit from running the static
 |---|---|---|
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |

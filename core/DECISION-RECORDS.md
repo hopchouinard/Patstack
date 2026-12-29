@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-DEC
-- Depends on proposed ADRs: ADR-0007, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0019, ADR-0023, ADR-0024
+- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0015, ADR-0019, ADR-0023, ADR-0024
 
 ## Purpose
 
@@ -210,7 +210,7 @@ An exception lives in the repository information contract of the waived item's c
 
 ## 8. Stores per scope
 
-Where a record is stored is determined by its scope, and the scope is never a field (PS-DEC-008). The rule is uniform: the same `<CONTRACT>.md` filename at every scope root, so the file that holds a topic's records is a pure function of the topic (the prefix before the first dot, upper-cased, plus `.md`) and of the scope (proposed, ADR-0009).
+Where a record is stored is determined by its scope, and the scope is never a field (PS-DEC-008). The rule is uniform: the same `<CONTRACT>.md` filename at every scope root, so the file that holds a topic's records is a pure function of the topic (the prefix before the first dot, upper-cased, plus `.md`) and of the scope (ADR-0009).
 
 This table is owned here. It deliberately has no trust or authority column: trust by location is PS-AUT-006 and authority by location is PS-AUT-002.
 
@@ -235,7 +235,7 @@ Consequences of this table:
 - Which installed profiles apply to which repository is ADR-0024; under the option it recommends, every installed profile applies to every run on the machine.
 - The user root need not be a version-control working copy (ADR-0009 lists the alternative); the cross-revision check CHK-029 applies only to version-controlled roots.
 
-**PS-DEC-006** [static] Records MUST be stored at the location defined for their scope by the table of this section, and an exception MUST be stored in the repository information contract of its waived item's contract type. (proposed: ADR-0009, ADR-0012)
+**PS-DEC-006** [static] Records MUST be stored at the location defined for their scope by the table of this section, and an exception MUST be stored in the repository information contract of its waived item's contract type. (proposed: ADR-0012)
 
 ## 9. Creating a missing contract
 
@@ -247,7 +247,7 @@ An operator who keeps an answer at `repository` or `user` scope expects it to be
 
 The approval question shows the full text of the new file (PS-INT-010), and the write is recorded with write action `create-contract`. This is creation, not bootstrap: no template is read, no baseline is reconciled into `baselines[]`, no observed practice is proposed, and the run's mode does not change. When the operator later runs a skill whose primary contract this is, the contract is present and `approved`, so that skill runs in `contract-execution` mode (PS-SKL-003). In a bootstrap mode, an answer kept at repository scope for the primary contract's type is part of the bootstrap proposal ([BOOTSTRAP-PROTOCOL](BOOTSTRAP-PROTOCOL.md) section 5), not a separate creation.
 
-**PS-DEC-013** [trace] When the operator keeps an answer at `repository` or `user` scope and that scope has no information contract of the topic's type, `persist` MUST propose creating it in minimal form (front matter, the three headings of PS-CNT-003, the record) and MUST show the full file in the approval question; this applies to consumed contracts and is creation, not bootstrap. (proposed: ADR-0009)
+**PS-DEC-013** [trace] When the operator keeps an answer at `repository` or `user` scope and that scope has no information contract of the topic's type, `persist` MUST propose creating it in minimal form (front matter, the three headings of PS-CNT-003, the record) and MUST show the full file in the approval question; this applies to consumed contracts and is creation, not bootstrap.
 
 ## 10. Writes into invalid documents
 
@@ -294,7 +294,7 @@ Pat Stack records its own architecture decisions in the format it asks of every 
 
 The rules an ADR satisfies are PS-GEN-012. Two adjustments follow from ADRs being separate files rather than records in one document: the ADRs under `docs/adr/` share one id space, and an ADR's `supersedes` and `superseded_by` name other ADRs of that directory, where the rules of section 4 apply to them as to records of one document (CHK-064). ADRs are never knowledge sources for a skill run: they do not sit at a scope root, and discovery never reads them (PS-KNR-001).
 
-Only ADR-0001 to ADR-0006, ADR-0008 and ADR-0025 are `approved` in core 0.1. The first three are decisions the human stated, recorded with `origin: authored`, and ratified by merging the pull request that records them; ADR-0004, ADR-0005, ADR-0006, ADR-0008 and ADR-0025 are drafted questions the human answered, recorded with `origin: asked`. Every other ADR is `proposed` with `origin: drafted`.
+Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0011 and ADR-0025 are `approved` in core 0.1. The first three are decisions the human stated, recorded with `origin: authored`, and ratified by merging the pull request that records them; ADR-0004, ADR-0005, ADR-0006, ADR-0008 to ADR-0011 and ADR-0025 are drafted questions the human answered, recorded with `origin: asked`. Every other ADR is `proposed` with `origin: drafted`.
 
 ## Requirements index
 
@@ -478,9 +478,9 @@ In runs of skills that declare the `tech-stack` contract type, the record resolv
 | [ADR-0003](../docs/adr/0003-specification-only-foundation.md) | Specification-only foundation | Approved |
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0007](../docs/adr/0007-decision-record-placement.md) | Decision record placement | Proposed |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |

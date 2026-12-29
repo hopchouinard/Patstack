@@ -51,7 +51,7 @@ Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a deci
 
 ## Context
 
-- Under the proposed hierarchy ([ADR-0010](0010-authority-and-precedence.md)), a `must` item of an organization baseline is `mandatory` and yields only to a valid exception: no task answer, instruction or deviation overrides it.
+- Under the authority hierarchy ([ADR-0010](0010-authority-and-precedence.md)), a `must` item of an organization baseline is `mandatory` and yields only to a valid exception: no task answer, instruction or deviation overrides it.
 - An exception is therefore the most security-sensitive record in the system. Whoever can create a valid one can switch off an organization mandate for some paths.
 - Repository content at the trusted revision is only as protected as the branch it comes from ([ADR-0011](0011-trusted-revision.md)); Pat Stack cannot verify branch protection or reviewer identity in core 0.x.
 - Exceptions that never end become permanent policy by neglect. Among the governance commitments in [`MANIFESTO.md`](../../MANIFESTO.md) are that exceptions are explicit and that temporary stays temporary; mandatory expiry is what this ADR proposes to make of them.

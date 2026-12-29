@@ -37,13 +37,13 @@
     },
     "authority": {
       "description": "How binding an item is, highest first. Derived from load location and force, never declared.",
-      "$comment": "Owner: core/AUTHORITY.md (PS-AUT-001, PS-AUT-002). The binding set is mandatory, project and instruction (PS-AUT-001). Proposed: ADR-0010.",
+      "$comment": "Owner: core/AUTHORITY.md (PS-AUT-001, PS-AUT-002). The binding set is mandatory, project and instruction (PS-AUT-001). Decided: ADR-0010.",
       "type": "string",
       "enum": ["mandatory", "project", "instruction", "preference", "recommendation", "observation"]
     },
     "trust": {
       "description": "How far a source location is believed. Assigned by location, never declared.",
-      "$comment": "Owner: core/AUTHORITY.md (PS-AUT-006). Proposed: ADR-0011.",
+      "$comment": "Owner: core/AUTHORITY.md (PS-AUT-006). Decided: ADR-0011.",
       "type": "string",
       "enum": ["trusted", "provisional", "untrusted"]
     },
@@ -127,7 +127,7 @@
     },
     "conflict-resolution": {
       "description": "How a conflict ended in this run.",
-      "$comment": "Owner: core/AUTHORITY.md (PS-AUT-004, PS-AUT-014). Proposed: ADR-0010.",
+      "$comment": "Owner: core/AUTHORITY.md (PS-AUT-004, PS-AUT-014). Decided: ADR-0010.",
       "type": "string",
       "enum": ["blocked", "answered", "deviation"]
     },
@@ -194,7 +194,7 @@
     },
     "contract-type": {
       "description": "Identifier of a kind of information contract; fixes the filename and owns the topic namespace of the same name.",
-      "$comment": "Owner: core/INFORMATION-CONTRACTS.md (PS-CNT-002, PS-CNT-010). Reserved values per PS-CNT-010. Proposed: ADR-0009, ADR-0021.",
+      "$comment": "Owner: core/INFORMATION-CONTRACTS.md (PS-CNT-002, PS-CNT-010). Reserved values per PS-CNT-010. Decided: ADR-0009. Proposed: ADR-0021.",
       "allOf": [
         { "$ref": "#/$defs/kebab-id" },
         {

@@ -2,16 +2,18 @@
 patstack: decision-record/0.1
 id: ADR-0011
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Trusted revision
 topic: patstack.trusted-revision
 statement: >-
   The trusted revision is PATSTACK_BASE_REF, else the default branch tip as
-  known locally, else the working tree when there is no version control, and
-  there is none when version control exists but neither resolves;
+  known locally when there is a remote-tracking branch, else HEAD, else the
+  working tree when there is no version control, and there is none when
+  version control exists but the applicable revision does not resolve;
   non-interactive runs read repository Pat Stack documents only at the trusted
-  revision and report differences as provisional-unconfirmed; interactive runs
+  revision, report differences as provisional-unconfirmed, and are blocked
+  when a repository with a remote has no trusted revision; interactive runs
   ask one patstack.provisional question in discover with the options
   use-trusted and use-working-tree.
 question: >-
@@ -42,17 +44,21 @@ rationale: >-
   the base or default branch and never from the change's own edits, and adds
   one explicit, recorded choice for local interactive work, where the operator
   is usually the author of the edits.
+selected: trusted-unattended-ask-interactive
+value: trusted-unattended-ask-interactive
+approved_by: Patrick Chouinard
+approved_on: "2026-12-29"
 ---
 
 # ADR-0011: Trusted revision
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-29 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
-- Items of approved repository contracts carry `project` authority under the proposed hierarchy ([ADR-0010](0010-authority-and-precedence.md)). If a change could edit its own contract and have the edit apply in the same review, a pull request could relax the rules it is reviewed against, for example by withdrawing a rule or excluding its own paths.
+- Items of approved repository contracts carry `project` authority under the authority hierarchy ([ADR-0010](0010-authority-and-precedence.md)). If a change could edit its own contract and have the edit apply in the same review, a pull request could relax the rules it is reviewed against, for example by withdrawing a rule or excluding its own paths.
 - No mechanical test can classify rule text as "strengthening" or "relaxing", so admission cannot depend on the kind of change; it has to depend on where the content comes from.
 - A fresh clone or unpacked archive gives its author control of every revision in it, so a trusted revision protects only where branch protection and review exist. The proposed threat model ([`core/AUTHORITY.md`](../../core/AUTHORITY.md), section "Threat model") states this rather than hiding it, and treats the run context and the CI definition as part of the trusted computing base.
 - The mechanics of determining the revision and listing differences item by item are owned by [`core/KNOWLEDGE-RESOLUTION.md`](../../core/KNOWLEDGE-RESOLUTION.md) (PS-KNR-011); admission of provisional content is owned by `core/AUTHORITY.md` (PS-AUT-007). The `PATSTACK_BASE_REF` variable belongs to the run-context table ([ADR-0019](0019-run-context-and-unattended-runs.md)).
@@ -103,21 +109,26 @@ Option A. In unattended runs it matches Claude Code Review, which never reads a 
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-29, as recommended: option A (`trusted-unattended-ask-interactive`), which answers Q2. The draft of option A and the core differed on two cases. The maintainer was asked about them separately on the same day and chose the behaviour the core already stated (PS-KNR-011, PS-AUT-007):
+
+- **No remote:** when version control has no remote-tracking branch, the trusted revision is `HEAD`. The draft had no trusted revision there, which would have made every document of a local repository provisional in every run.
+- **A remote whose default branch is unknown:** a non-interactive run is `blocked` in `discover` with the code `no-trusted-revision`, which names `PATSTACK_BASE_REF`. The draft let the run continue with every repository document provisional.
+
+The `statement` above is the decided rule. The options are kept as they were drafted, so where option A's text differs from the statement, the statement governs.
 
 ## Consequences
 
 - `core/AUTHORITY.md` (area AUT) owns trust levels, provisional admission and exception validity at the trusted revision; `core/KNOWLEDGE-RESOLUTION.md` (area KNR) owns the revision rule and the item-by-item difference listing; `core/SKILL-CONTRACT.md` (area SKL) permits the one question in `discover` and selects the mode after it.
 - `core/INTERACTION-PROTOCOL.md` fixes the option ids of the `patstack.provisional` question; the conformance catalogue covers the case of a change that relaxes its own contract in both interactive and non-interactive runs.
 - `core/EXECUTION-PRINCIPLES.md` (area EXE) lists the version-control reads the revision rule needs among the core reads.
-- Choosing option B removes the `provisional` trust level's effect on authority; option C or D removes the `discover` question.
+- Option B would have removed the `provisional` trust level's effect on authority; option C or D would have removed the `discover` question.
+- This decision settles the trusted revision for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-SKL-003, PS-SKL-006
+  - PS-KNR-005, PS-KNR-011, PS-KNR-015, PS-KNR-052
+  - PS-AUT-002, PS-AUT-006, PS-AUT-007, PS-AUT-008, PS-AUT-010, PS-AUT-050
+  - PS-INT-002, PS-INT-015
+  - PS-EXE-012
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-SKL-003, PS-SKL-006
-- PS-KNR-005, PS-KNR-011, PS-KNR-015, PS-KNR-052
-- PS-AUT-002, PS-AUT-006, PS-AUT-007, PS-AUT-008, PS-AUT-010, PS-AUT-050
-- PS-INT-002, PS-INT-015
-- PS-EXE-012
+None. This ADR is approved.

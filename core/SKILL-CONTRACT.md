@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-SKL
-- Depends on proposed ADRs: ADR-0009, ADR-0010, ADR-0011, ADR-0013, ADR-0014, ADR-0019, ADR-0022, ADR-0023
+- Depends on proposed ADRs: ADR-0013, ADR-0014, ADR-0019, ADR-0022, ADR-0023
 
 ## Purpose
 
@@ -150,7 +150,7 @@ The bootstrap procedure for both bootstrap modes is owned by [BOOTSTRAP-PROTOCOL
 
 The mode is recorded for every run, including a run whose `discover` entry ends `blocked` or `failed`, or is ended by the operator, before the facts of the table are established. In that case the table is applied to the facts established so far: a repository primary contract that was not read counts as absent, and a profile that was not read provides no baseline. The skip reason of each later stage entry then follows the order in section 3.4, so `bootstrap` is `skipped` with `upstream-blocked` or `cancelled` whatever mode the table gives.
 
-**PS-SKL-003** [trace] The agent MUST select the mode at the end of `discover` by the mode table, from discovery facts about the repository-scope primary contract only, and the mode MUST stay fixed for the rest of the run. (proposed: ADR-0009, ADR-0011)
+**PS-SKL-003** [trace] The agent MUST select the mode at the end of `discover` by the mode table, from discovery facts about the repository-scope primary contract only, and the mode MUST stay fixed for the rest of the run.
 
 **PS-SKL-004** [trace] A skill with a primary contract MUST support all three modes.
 
@@ -180,7 +180,7 @@ Questions reach the operator only at fixed points, so the operator is never inte
 | `execute` | No (a new decision re-enters `resolve`, PS-EXE-007) | No | Commands (target: argv) and effects escalation (target: `effects:<class>`) |
 | `validate` | Yes (for example a `drift` question) | Yes | Commands of verification checks (target: argv) |
 
-**PS-SKL-006** [trace] The agent MUST ask `decision` and `information` questions only in `resolve` or `validate`, except the single `patstack.provisional` `decision` question asked in `discover` before mode selection (PS-AUT-007); MUST ask `approval` questions only in `persist` (writes), `execute` (commands and effects escalation) or `validate` (commands of verification checks); and MUST NOT ask any question in `bootstrap`. (proposed: ADR-0011)
+**PS-SKL-006** [trace] The agent MUST ask `decision` and `information` questions only in `resolve` or `validate`, except the single `patstack.provisional` `decision` question asked in `discover` before mode selection (PS-AUT-007); MUST ask `approval` questions only in `persist` (writes), `execute` (commands and effects escalation) or `validate` (commands of verification checks); and MUST NOT ask any question in `bootstrap`.
 
 A bootstrap proposal is built in `bootstrap` without asking anything; its open decisions are asked in `resolve`, and its approval is asked in `persist` (PS-BST-009).
 
@@ -406,9 +406,9 @@ The run summary, whose rendering is owned by [RUN-REPORT](RUN-REPORT.md) (PS-RPT
 | ID | Title | Status |
 |---|---|---|
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |

@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-BST
-- Depends on proposed ADRs: ADR-0010, ADR-0013, ADR-0016, ADR-0019, ADR-0023
+- Depends on proposed ADRs: ADR-0013, ADR-0016, ADR-0019, ADR-0023
 
 ## Purpose
 
@@ -129,7 +129,7 @@ Each open decision of the template is settled, asked or left open, according to 
 
 **One record per topic.** The proposal holds at most one record per topic. When an observed practice (section 6) maps to a topic for which the template has an open decision, the two become one record that keeps the template's item id: it carries the observed value and `origin: observed` while it stays `proposed`, and the question `resolve` asks about the topic offers the observed value among its options and names the evidence in its context. Every `proposed` record of the proposal whose topic nothing resolves in this run, observed or not, is an open decision of the proposal, which `resolve` asks (mode-by-stage matrix, [SKILL-CONTRACT.md](SKILL-CONTRACT.md)); a topic a task instruction resolves is not asked (PS-INT-001).
 
-**PS-BST-050** [trace] For each open decision of the template, the proposal MUST leave the record out when an effective organization `must` item resolves its topic; MUST make it `approved` with the resolving item's `value` and `force`, `origin: bootstrapped`, and `derived_from` for a baseline record, when an effective non-binding item resolves its topic and no observed practice contradicts it; MUST make it `approved` with `origin: asked` when the operator answers it in `resolve` and keeps the answer at `repository` scope; and MUST otherwise leave it `proposed`. (proposed: ADR-0010)
+**PS-BST-050** [trace] For each open decision of the template, the proposal MUST leave the record out when an effective organization `must` item resolves its topic; MUST make it `approved` with the resolving item's `value` and `force`, `origin: bootstrapped`, and `derived_from` for a baseline record, when an effective non-binding item resolves its topic and no observed practice contradicts it; MUST make it `approved` with `origin: asked` when the operator answers it in `resolve` and keeps the answer at `repository` scope; and MUST otherwise leave it `proposed`.
 
 ### 5.3 What approval writes
 
@@ -156,7 +156,7 @@ The approval question for the proposal lists every observed record individually,
 
 **PS-BST-005** [trace] Observed practices MUST enter a proposal only as `proposed` records with `origin: observed`, and the `approval` question for the proposal MUST list each one individually so that the operator can exclude any (PS-INT-013).
 
-**PS-BST-006** [trace] The agent MUST report an observed practice that contradicts an effective binding item in `validate` as a `drift` finding coded `practice-divergence`, never as a question or a record; it MUST turn an observed practice that contradicts a non-binding item into a `resolve` `decision` question, and an unanswered one remains a `proposed` record in the proposal. (proposed: ADR-0010)
+**PS-BST-006** [trace] The agent MUST report an observed practice that contradicts an effective binding item in `validate` as a `drift` finding coded `practice-divergence`, never as a question or a record; it MUST turn an observed practice that contradicts a non-binding item into a `resolve` `decision` question, and an unanswered one remains a `proposed` record in the proposal.
 
 ## 7. Existing primary contract that is not admitted, proposed, invalid or incompatible
 
@@ -188,7 +188,7 @@ In `persist`, the proposal is approved through one `approval` question whose tar
 | `reject` | Nothing, for the proposal or for any other pending write of the run. The proposal is recorded in `proposals[]`. | The run ends as `cancelled`: `execute` is `skipped` with skip reason `cancelled`, and `validate` still completes the run report (PS-SKL-002). | PS-BST-009, PS-BST-053 |
 | No answer, or an ambiguous one | Nothing. | Not an approval (PS-AUT-011); the agent asks again or treats the reply as `reject`. | PS-AUT-011 |
 
-**PS-BST-009** [trace] The agent MUST seek approval of a bootstrap proposal through one `approval` question offering `approve`, `modify`, `task-only` and `reject`. `task-only` writes nothing, and the proposal's non-`proposed` items apply with authority `instruction` for this run, their resolutions citing `task:P-NNN#<item-id>`; `reject` ends the run as `cancelled`. In a non-interactive run the agent MUST record the proposal in `proposals[]` and write nothing, and MUST apply it as if accepted `task-only`, with answer source `assumed`, only when the run context sets `PATSTACK_ASSUME_RECOMMENDED=1`. (proposed: ADR-0010, ADR-0019, ADR-0023)
+**PS-BST-009** [trace] The agent MUST seek approval of a bootstrap proposal through one `approval` question offering `approve`, `modify`, `task-only` and `reject`. `task-only` writes nothing, and the proposal's non-`proposed` items apply with authority `instruction` for this run, their resolutions citing `task:P-NNN#<item-id>`; `reject` ends the run as `cancelled`. In a non-interactive run the agent MUST record the proposal in `proposals[]` and write nothing, and MUST apply it as if accepted `task-only`, with answer source `assumed`, only when the run context sets `PATSTACK_ASSUME_RECOMMENDED=1`. (proposed: ADR-0019, ADR-0023)
 
 **PS-BST-053** [trace] The agent MUST ask the `approval` question for a bootstrap proposal before any other `approval` question of the same `persist` entry, and when it is answered `reject`, MUST perform no other write in the run.
 
@@ -271,8 +271,8 @@ A skill that declares no primary contract never bootstraps: its runs are in `con
 |---|---|---|
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |

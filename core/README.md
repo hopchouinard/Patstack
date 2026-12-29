@@ -28,7 +28,7 @@ It cites, and never restates:
 
 ## Status
 
-Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest and ADR-0025 about invalid organization baselines, it is a proposal: its normative text states what the core would require if the proposed architecture decision records (ADRs) it depends on were approved. Only eight ADRs record decisions:
+Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision and ADR-0025 about invalid organization baselines, it is a proposal: its normative text states what the core would require if the proposed architecture decision records (ADRs) it depends on were approved. Only eleven ADRs record decisions:
 
 | ADR | Decision |
 |---|---|
@@ -39,6 +39,9 @@ Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document 
 | [ADR-0005](../docs/adr/0005-tooling-language.md) | Pat Stack's tools are written in TypeScript on Node LTS, and the shared runtime is built before the reference skills. |
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Information contracts and baselines are Markdown with YAML-subset front matter; in `## Rules`, plain bullets are guidance and labelled ones are rules. |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | A skill declares its manifest in `patstack.yaml`, with its topics declared and the `resolve` and `persist` stages fixed to the core procedure. |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Each scope stores its knowledge in `<CONTRACT>.md` at a fixed scope root, with no configuration file; version control of the user root is optional. |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority has six levels; `mandatory`, `project` and `instruction` bind, and contradictions follow a force-aware conflict table. |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Unattended runs read repository contracts only at the trusted revision; interactive runs ask once whether to use working-tree edits. |
 | [ADR-0025](../docs/adr/0025-invalid-organization-baselines.md) | An invalid organization baseline blocks the run in `discover`. |
 
 Every other ADR is proposed. No behavioural harness exists yet, and the validator in `tools/` is partial, so no skill can claim conformance to core 0.1 (PS-CNF-001, [CONFORMANCE](CONFORMANCE.md) section 11). The core version stays `0.x` while any ADR the core depends on is proposed.
@@ -109,9 +112,9 @@ Every requirement carries exactly one verification tag, which states how conform
 
 ### Proposed markers
 
-Of the approved ADRs, only ADR-0006, ADR-0008 and ADR-0025 settle requirements: those listed in their `## Consequences`, as far as they concern document representation, the skill manifest and invalid organization baselines. Every other normative sentence of core 0.1 is a proposal, whether or not it carries a marker. The proposed marker does not say whether a requirement is proposed; it says which undecided ADRs would change it.
+Of the approved ADRs, only ADR-0006, ADR-0008 to ADR-0011 and ADR-0025 settle requirements: those listed in their `## Consequences`, as far as they concern document representation, the skill manifest, knowledge locations and discovery, authority and precedence, the trusted revision and invalid organization baselines. Every other normative sentence of core 0.1 is a proposal, whether or not it carries a marker. The proposed marker does not say whether a requirement is proposed; it says which undecided ADRs would change it.
 
-**PS-GEN-003** [static] A requirement that depends in any part on a proposed ADR MUST end with the marker `(proposed: ...)` listing every such ADR, comma-separated in ascending order, for example `(proposed: ADR-0009, ADR-0010)`.
+**PS-GEN-003** [static] A requirement that depends in any part on a proposed ADR MUST end with the marker `(proposed: ...)` listing every such ADR, comma-separated in ascending order, for example `(proposed: ADR-0012, ADR-0013)`.
 
 Dependence includes using a term, format, location, field or variable that a proposed ADR defines. Each ADR lists, under its `## Dependent requirements` heading, exactly the requirements whose marker names it (CHK-061). No core document cites a source that is not committed to this repository (CHK-066).
 
@@ -255,9 +258,6 @@ Each row names a proposed ADR and the requirement areas in which at least one re
 | ADR | Title | Areas with marked requirements |
 |---|---|---|
 | [ADR-0007](../docs/adr/0007-decision-record-placement.md) | Decision record placement | `CNT`, `DEC`, `EXE` |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | `SKL`, `PKG`, `CNT`, `DEC`, `KNR`, `AUT`, `EXE` |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | `KNR`, `AUT`, `INT`, `BST`, `EXE`, `DRF` |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | `SKL`, `KNR`, `AUT`, `INT`, `EXE` |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | `DEC`, `KNR`, `AUT`, `DRF` |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | `CNT`, `KNR`, `AUT`, `INT`, `BST`, `EXE`, `DRF` |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | `PKG`; the canonical block of [CORE-INSTRUCTIONS](CORE-INSTRUCTIONS.md) |

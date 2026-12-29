@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0010
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Authority and precedence
 topic: patstack.authority-and-precedence
 statement: >-
@@ -45,13 +45,17 @@ rationale: >-
   override an approved one" mechanical, stops should-level disagreements from
   blocking, and gives deviations an explicit recorded path; repository should items
   bind because the contract is the project's own approved policy.
+selected: six-levels-force-aware
+value: six-levels-force-aware
+approved_by: Patrick Chouinard
+approved_on: "2026-12-29"
 ---
 
 # ADR-0010: Authority and precedence
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-29 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
@@ -113,23 +117,28 @@ Option A. It keeps INTENT's order, makes the principle that a temporary decision
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-29, as recommended: option A (`six-levels-force-aware`), which answers both parts of Q1:
+
+- **Task instructions** rank below approved repository decisions and above preferences. One that contradicts an approved repository `must` item produces a conflict question, and a deviation applies to that run only.
+- **Repository `should` and `may` items** bind, unlike those of an organization baseline, which advise.
+
+Team profile items stay capped at `preference`.
 
 ## Consequences
 
 - `core/AUTHORITY.md` (area AUT) owns the levels, the binding set, the authority-by-source table, precedence, the conflict table and deviations.
 - `core/KNOWLEDGE-RESOLUTION.md` (area KNR) consumes them in its resolution algorithm; `core/INTERACTION-PROTOCOL.md` (area INT) owns the option ids of conflict questions.
 - `schemas/common.schema.json` defines the `authority` enumeration; the run-report schema enforces that a blocking finding with a basis rests on a binding `must` item.
-- Requirements in other areas that rely on the binding set or the conflict table (bootstrap handling of open decisions, drift that creates a binding contradiction, blocking findings, the option ids and topics of conflict questions) carry this ADR's proposed marker and are listed below.
-- Choosing option B, C or D rewrites the authority table and several behavioural scenarios; option E changes one row of the authority table.
+- Requirements in other areas that rely on the binding set or the conflict table (bootstrap handling of open decisions, drift that creates a binding contradiction, blocking findings, the option ids and topics of conflict questions) also depend on this decision and are listed below.
+- Option B, C or D would have rewritten the authority table and several behavioural scenarios; option E would have changed one row of the authority table.
+- This decision settles authority and precedence for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-KNR-006
+  - PS-AUT-001, PS-AUT-002, PS-AUT-003, PS-AUT-004, PS-AUT-005, PS-AUT-014
+  - PS-INT-011, PS-INT-015, PS-INT-050
+  - PS-BST-006, PS-BST-009, PS-BST-050
+  - PS-EXE-009
+  - PS-DRF-008
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-KNR-006
-- PS-AUT-001, PS-AUT-002, PS-AUT-003, PS-AUT-004, PS-AUT-005, PS-AUT-014
-- PS-INT-011, PS-INT-015, PS-INT-050
-- PS-BST-006, PS-BST-009, PS-BST-050
-- PS-EXE-009
-- PS-DRF-008
+None. This ADR is approved.

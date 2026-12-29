@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0009
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Knowledge locations and discovery
 topic: patstack.knowledge-locations-and-discovery
 statement: >-
@@ -47,13 +47,17 @@ rationale: >-
   precedence between locations; nested and monorepo contracts are deferred.
   Requiring version control for the user root adds history at the cost of
   setup friction for every operator.
+selected: uniform-scope-roots
+value: uniform-scope-roots
+approved_by: Patrick Chouinard
+approved_on: "2026-12-29"
 ---
 
 # ADR-0009: Knowledge locations and discovery
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-29 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
@@ -116,23 +120,26 @@ Option A. Topic to file becomes a pure function, no configuration file exists, a
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-29, as recommended: option A (`uniform-scope-roots`), in both of its parts:
+
+- **Locations:** each scope stores its knowledge in `<CONTRACT>.md` at a fixed scope root, and no configuration file lists where discovery looks. Nested contracts stay deferred.
+- **Version control:** the user root may be a version-control working copy, and nothing requires it. This answers Q9.
 
 ## Consequences
 
 - `core/DECISION-RECORDS.md` (area DEC) owns the table of stores and the creation of a missing contract in minimal form; `core/KNOWLEDGE-RESOLUTION.md` (area KNR) owns the discovery order and context containment; `core/INFORMATION-CONTRACTS.md` (area CNT) owns filenames and reserved contract types; `core/SKILL-CONTRACT.md` (area SKL) selects the mode from the repository-scope primary contract; `core/SKILL-PACKAGE.md` (area PKG) keeps packages installable outside the repository.
-- The cross-revision immutability check in `core/CONFORMANCE.md` applies only to version-controlled roots; under option E it would apply to every user root.
-- `core/AUTHORITY.md` (area AUT) assigns trust and authority by these locations, and `core/EXECUTION-PRINCIPLES.md` (area EXE) limits core reads and unapproved commands to them; those requirements carry this ADR's proposed marker and are listed below.
+- The cross-revision immutability check in `core/CONFORMANCE.md` applies only to version-controlled roots; under option E it would have applied to every user root.
+- `core/AUTHORITY.md` (area AUT) assigns trust and authority by these locations, and `core/EXECUTION-PRINCIPLES.md` (area EXE) limits core reads and unapproved commands to them; those requirements are listed below.
 - Which installed profiles apply to which repository is a separate question ([ADR-0024](0024-profile-applicability.md)).
+- This decision settles knowledge locations and discovery for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-SKL-003
+  - PS-PKG-012
+  - PS-CNT-002, PS-CNT-010, PS-CNT-050
+  - PS-DEC-006, PS-DEC-013
+  - PS-KNR-001, PS-KNR-010, PS-KNR-013, PS-KNR-014, PS-KNR-017, PS-KNR-050, PS-KNR-053
+  - PS-AUT-002, PS-AUT-006
+  - PS-EXE-005, PS-EXE-012
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-SKL-003
-- PS-PKG-012
-- PS-CNT-002, PS-CNT-010, PS-CNT-050
-- PS-DEC-006, PS-DEC-013
-- PS-KNR-001, PS-KNR-010, PS-KNR-013, PS-KNR-014, PS-KNR-017, PS-KNR-050, PS-KNR-053
-- PS-AUT-002, PS-AUT-006
-- PS-EXE-005, PS-EXE-012
+None. This ADR is approved.

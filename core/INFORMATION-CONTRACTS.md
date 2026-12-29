@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-CNT
-- Depends on proposed ADRs: ADR-0007, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0020, ADR-0021
+- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0015, ADR-0020, ADR-0021
 
 ## Purpose
 
@@ -196,7 +196,7 @@ A contract type is a `kebab-id` naming one kind of information contract: `review
 
 Because the mapping from topic to file is a pure function, any skill, at any scope, finds the record for `tech-stack.database` in `TECH-STACK.md` without configuration, and every skill that consumes the same contract type shares the same knowledge.
 
-**PS-CNT-002** [static] An information contract's filename MUST be its `contract` value upper-cased plus `.md`, and the file MUST sit directly at the root of its scope root. (proposed: ADR-0009)
+**PS-CNT-002** [static] An information contract's filename MUST be its `contract` value upper-cased plus `.md`, and the file MUST sit directly at the root of its scope root.
 
 ### 4.1 Reserved contract types
 
@@ -211,7 +211,7 @@ Some names are reserved, either because the core uses them as topic namespaces (
 
 The `contract-type` definition in `schemas/common.schema.json` rejects these values, so a manifest, information contract or baseline that uses one fails schema validation.
 
-**PS-CNT-010** [static] The contract types `patstack`, `task`, `agents`, `claude`, `gemini`, `readme`, `license`, `licence`, `changelog`, `contributing` and `codeowners` are reserved and MUST NOT be used. (proposed: ADR-0009, ADR-0021)
+**PS-CNT-010** [static] The contract types `patstack`, `task`, `agents`, `claude`, `gemini`, `readme`, `license`, `licence`, `changelog`, `contributing` and `codeowners` are reserved and MUST NOT be used. (proposed: ADR-0021)
 
 ### 4.2 Filenames shared with other tools
 
@@ -355,7 +355,7 @@ A baseline is a Markdown document of rules and decision records for one contract
 
 Profiles are installed by the operator, out of band, under the user root (proposed, ADR-0013); the directory a profile is installed in, not its content, makes it an organization or team profile ([DECISION-RECORDS](DECISION-RECORDS.md) section 8). A baseline source and a contract type together identify exactly one baseline document.
 
-**PS-CNT-050** [static] A baseline's filename MUST be its `contract` value upper-cased plus `.md`, and the file MUST sit directly in its profile directory or, for a reference standard, in the skill package's `references/` directory. (proposed: ADR-0009, ADR-0013)
+**PS-CNT-050** [static] A baseline's filename MUST be its `contract` value upper-cased plus `.md`, and the file MUST sit directly in its profile directory or, for a reference standard, in the skill package's `references/` directory. (proposed: ADR-0013)
 
 ### 9.2 Baseline front matter
 
@@ -620,9 +620,9 @@ Bootstrap builds a proposal from it: it fills or removes the placeholders, keeps
 |---|---|---|
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0007](../docs/adr/0007-decision-record-placement.md) | Decision record placement | Proposed |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |

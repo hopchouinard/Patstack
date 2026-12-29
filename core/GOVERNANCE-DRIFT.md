@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-DRF
-- Depends on proposed ADRs: ADR-0010, ADR-0012, ADR-0013, ADR-0015, ADR-0016
+- Depends on proposed ADRs: ADR-0012, ADR-0013, ADR-0015, ADR-0016
 
 ## Purpose
 
@@ -104,7 +104,7 @@ Observed practice is evidence of what a repository currently does. It is never p
 
 A `practice-divergence` finding cites the contradicted item as its `basis`, with its authority and force, and its severity follows PS-EXE-009. If the project wants to change the policy, that is a separate decision the operator makes: by answering `change-item` to a conflict question where the conflict table offers it, or by editing the contract through its own review process. During bootstrap, observed practice that contradicts existing knowledge is handled by PS-BST-006 instead.
 
-**PS-DRF-008** [trace] Drift that creates a contradiction between binding items MUST also be reported as a conflict under PS-AUT-004. (proposed: ADR-0010)
+**PS-DRF-008** [trace] Drift that creates a contradiction between binding items MUST also be reported as a conflict under PS-AUT-004.
 
 ## 7. Knowledge gaps
 
@@ -202,7 +202,7 @@ A run on `2026-12-03`:
 | [ADR-0004](../docs/adr/0004-repository-layout.md) | Repository layout | Approved |
 | [ADR-0005](../docs/adr/0005-tooling-language.md) | Tooling language | Approved |
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
