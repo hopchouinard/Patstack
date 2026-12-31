@@ -92,9 +92,9 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
   };
 
   /** The output of a read, or `null` for the exit status that is an answer: "no". */
-  function read(args: string[], no?: number): Buffer | null {
+  const read = (args: string[], no?: number): Buffer | null => {
     const { status, stdout, stderr, error } = spawnSync(program, [...ALWAYS, ...args], {
-      cwd: root ?? start,
+      cwd: root,
       env: clean,
       stdio: ['ignore', 'pipe', 'pipe'],
       maxBuffer: MAX_OUTPUT,
@@ -103,7 +103,7 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     if (error === undefined && status === no) return null;
     const why = error?.message ?? stderr.toString().trim();
     throw new ToolError('git-failed', `git ${args.join(' ')} failed: ${why}`);
-  }
+  };
 
   const line = (output: Buffer): string => output.toString().replace(/\n$/u, '');
 
