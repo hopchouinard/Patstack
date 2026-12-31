@@ -4,6 +4,8 @@
 import { statSync, type Stats } from 'node:fs';
 import { posix, win32 } from 'node:path';
 import { isCalendarDate } from './checks/data.ts';
+import { ToolError } from './errors.ts';
+import { isFullRevision } from './git.ts';
 
 export interface RunContext {
   userRoot: string; // absolute; it can be absent
@@ -35,6 +37,16 @@ function stats(path: string): Stats | null {
 /** Whether a value can name the operator: a non-empty single line. */
 export const isOperator = (value: string): boolean =>
   value !== '' && !/[\r\n\u2028\u2029]/u.test(value);
+
+/** Whether a base revision resolves. One that is not given in full ends the tool. */
+function isBaseRef(value: string, resolves: (ref: string) => boolean): boolean {
+  if (isFullRevision(value)) return resolves(value);
+  // A tag or a branch that somebody pushed could have the short name, or the abbreviated id.
+  const message =
+    'PATSTACK_BASE_REF has to be HEAD, a full commit id, or the full name of a ref, ' +
+    'such as refs/remotes/origin/main, with nothing after it';
+  throw new ToolError('git-failed', message);
+}
 
 /** A failure names the variable and what its row requires, never the value: it may be a secret. */
 export function readRunContext(
@@ -84,8 +96,8 @@ export function readRunContext(
   );
   const baseRef = read(
     'PATSTACK_BASE_REF',
-    'a revision that rev-parse resolves',
-    (value) => value !== '' && resolves(value),
+    'HEAD, a full object id or a full ref name, that rev-parse resolves',
+    (value) => isBaseRef(value, resolves),
   );
   const runReport = read(
     'PATSTACK_RUN_REPORT',

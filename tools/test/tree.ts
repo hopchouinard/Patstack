@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach } from 'vitest';
@@ -60,6 +60,17 @@ export function repository(files: Record<string, string> = {}): string {
   git(root, 'add', '--all');
   git(root, 'commit', '--quiet', '--allow-empty', '--message=first');
   return root;
+}
+
+/** A ref that is only in packed-refs, where a name can differ from another by letter case alone. */
+export function packedRef(root: string, name: string, commit: string): void {
+  git(root, 'pack-refs', '--all');
+  const file = join(root, '.git', 'packed-refs');
+  // Without the header, which promises an order, and the peeled values it announces.
+  const lines = readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => /^[0-9a-f]/u.test(line));
+  writeFileSync(file, [...lines, `${commit} ${name}`, ''].join('\n'));
 }
 
 export function toolError(run: () => unknown): ToolError {

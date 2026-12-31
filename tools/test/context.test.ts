@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readRunContext, type Machine } from '../src/context.ts';
-import { link, tree } from './tree.ts';
+import { link, toolError, tree } from './tree.ts';
 
 const HOME = '/home/jane';
 
@@ -11,7 +11,8 @@ const machine = (env: NodeJS.ProcessEnv, platform = process.platform): Machine =
   home: HOME,
 });
 
-const resolves = (ref: string): boolean => ref === 'main';
+const MAIN = 'refs/remotes/origin/main';
+const resolves = (ref: string): boolean => ref === MAIN;
 
 const context = (env: NodeJS.ProcessEnv, platform?: NodeJS.Platform) => {
   const read = readRunContext(machine(env, platform), resolves);
@@ -35,6 +36,8 @@ const VARIABLES = [
   'PATSTACK_ASSUME_RECOMMENDED',
   'PATSTACK_ALLOW_REPO_COMMANDS',
 ];
+// A malformed base revision is no failure of the run context but the end of the tool.
+const OTHERS = VARIABLES.filter((name) => name !== 'PATSTACK_BASE_REF');
 
 describe('readRunContext', () => {
   it('takes every default', () => {
@@ -74,7 +77,7 @@ describe('readRunContext', () => {
         PATSTACK_HOME: dir,
         PATSTACK_INTERACTIVE: '0',
         PATSTACK_EVALUATION_DATE: '2028-02-29',
-        PATSTACK_BASE_REF: 'main',
+        PATSTACK_BASE_REF: MAIN,
         PATSTACK_RUN_REPORT: report,
         PATSTACK_OPERATOR: 'Jane Doe',
         PATSTACK_ASSUME_RECOMMENDED: '1',
@@ -86,7 +89,7 @@ describe('readRunContext', () => {
       assumeRecommended: true,
       allowRepoCommands: true,
       evaluationDate: '2028-02-29',
-      baseRef: 'main',
+      baseRef: MAIN,
       runReport: report,
       operator: 'Jane Doe',
     });
@@ -113,7 +116,8 @@ describe('readRunContext', () => {
       ['PATSTACK_ALLOW_REPO_COMMANDS', 'yes'],
       ['PATSTACK_EVALUATION_DATE', '2026-02-30'],
       ['PATSTACK_EVALUATION_DATE', '2026-2-3'],
-      ['PATSTACK_BASE_REF', 'gone'],
+      ['PATSTACK_BASE_REF', 'refs/heads/gone'],
+      ['PATSTACK_BASE_REF', '0'.repeat(40)],
       ['PATSTACK_RUN_REPORT', 'report.json'],
       ['PATSTACK_RUN_REPORT', join(dir, 'missing', 'report.json')],
       ['PATSTACK_RUN_REPORT', join(dir, 'file', 'report.json')],
@@ -121,7 +125,7 @@ describe('readRunContext', () => {
       ['PATSTACK_RUN_REPORT', `${join(dir, 'report')}/`],
       ['PATSTACK_OPERATOR', 'Jane\nDoe'],
       ['PATSTACK_OPERATOR', 'Jane\rDoe'],
-      ...VARIABLES.map((name): [string, string] => [name, '']),
+      ...OTHERS.map((name): [string, string] => [name, '']),
     ];
     for (const [name, value] of cases) {
       expect(failures({ [name]: value }), `${name}=${JSON.stringify(value)}`).toEqual([
@@ -130,9 +134,40 @@ describe('readRunContext', () => {
     }
   });
 
-  it('does not ask about an empty base revision', () => {
-    const read = readRunContext(machine({ PATSTACK_BASE_REF: '' }), () => true);
-    expect(read.failures).toHaveLength(1);
+  it('takes HEAD, a full id or a full ref name as the base revision', () => {
+    const accepted = [
+      'HEAD',
+      'a1'.repeat(20),
+      'A1'.repeat(32),
+      MAIN,
+      'refs/heads/\u00e9t\u00e9@v1.0',
+    ];
+    for (const value of accepted) {
+      const { context } = readRunContext(machine({ PATSTACK_BASE_REF: value }), () => true);
+      expect(context?.baseRef).toBe(value);
+    }
+  });
+
+  it('stops at any other base revision, without asking about it or repeating it', () => {
+    const id = 'a1'.repeat(20);
+    const suffixes = ['~1', '^', '^{commit}', '@{1}', ':path', '..HEAD', ' ', '\n'];
+    const values = [
+      ...['', 'main', 'origin/main', 'head', 'FETCH_HEAD', '@', '--all', '^HEAD', ' HEAD'],
+      ...[id.slice(1), `${id}0`, 'g'.repeat(40), 'refs', 'refs/', 'Refs/heads/main', 'sk-secret'],
+      ...['HEAD', id, MAIN].flatMap((name) => suffixes.map((suffix) => name + suffix)),
+    ];
+    for (const value of values) {
+      const asked = () => {
+        throw new Error('asked');
+      };
+      const error = toolError(() => readRunContext(machine({ PATSTACK_BASE_REF: value }), asked));
+      expect(error.code, JSON.stringify(value)).toBe('git-failed');
+      // One message for all of them, so no value is in it.
+      expect(error.message).toBe(
+        'PATSTACK_BASE_REF has to be HEAD, a full commit id, or the full name of a ref, ' +
+          'such as refs/remotes/origin/main, with nothing after it',
+      );
+    }
   });
 
   it('names every failure at once', () => {
@@ -143,9 +178,9 @@ describe('readRunContext', () => {
   });
 
   it('does not repeat a value', () => {
-    const env = Object.fromEntries(VARIABLES.map((name) => [name, 'sk-secret\n']));
+    const env = Object.fromEntries(OTHERS.map((name) => [name, 'sk-secret\n']));
     const found = failures(env);
-    expect(found).toHaveLength(VARIABLES.length);
+    expect(found).toHaveLength(OTHERS.length);
     expect(found.join()).not.toContain('secret');
   });
 

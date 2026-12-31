@@ -33,14 +33,26 @@ const SHOW = ['show', '--no-textconv', '--no-ext-diff', '--no-color', '--no-show
 const MAX_OUTPUT = 64 * 1024 * 1024;
 const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/iu; // SHA-1 or SHA-256
 
-/** The full names of the refs that Git can take a short name for, by its own rules. */
-const fullNames = (name: string): string[] => [
-  `refs/${name}`,
-  `refs/tags/${name}`,
-  `refs/heads/${name}`,
-  `refs/remotes/${name}`,
-  `refs/remotes/${name}/HEAD`,
-];
+// What no name of a ref can hold is refused, a suffix such as `~1` and a range included.
+const FULL_REF = /^refs\/(?!.*(?:\.\.|@\{))[^\p{Cc} ~^:?*[\\]+$/u;
+
+/** Whether a value can mean one thing only: `HEAD`, a full object id or the full name of a ref. */
+export const isFullRevision = (value: string): boolean =>
+  value === 'HEAD' || OBJECT_ID.test(value) || FULL_REF.test(value);
+
+/**
+ * What a file system could take two names of refs for the same by: it can ignore letter case, the
+ * way an accent is composed, and invisible characters. Lower case comes first for the capital
+ * sharp s, which has no other upper case; upper case then joins the letters that share one.
+ */
+const folded = (name: string): string =>
+  name
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .normalize('NFD')
+    .toLowerCase()
+    .toUpperCase()
+    .toLowerCase()
+    .normalize('NFD');
 
 /** The nearest directory at or above `dir` that holds version-control metadata. */
 function holder(dir: string): string | null {
@@ -93,6 +105,24 @@ export function repositoryRoot(dir: string): string {
   return holder(start) ?? start;
 }
 
+/**
+ * Stops when another ref could stand in for one of `names`. Where the file system ignores letter
+ * case, Git reads the pushed branch `Main` from its file when asked for a `main` that is packed.
+ */
+function refuseLookalikes(names: string[], refs: string[]): void {
+  const isLookalike = (name: string) => {
+    const form = folded(name);
+    return refs.some((other) => other !== name && folded(other) === form);
+  };
+  if (!names.some(isLookalike)) return;
+  // The value of the variable stays unsaid.
+  const message =
+    'the ref of the trusted revision has a look-alike: another ref whose name differs only by ' +
+    'letter case, or in a way that a file system can ignore. Remove the look-alike, or set ' +
+    'PATSTACK_BASE_REF to a full commit id';
+  throw new ToolError('git-failed', message);
+}
+
 export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository {
   const start = realpathSync.native(dir);
   const root = holder(start);
@@ -131,6 +161,18 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     return output && line(output);
   }
 
+  /** The ref that a symbolic one leads to; any other is its own. */
+  function target(ref: string): string {
+    // Git would name none beside a tag that is called like the whole ref. The setting makes it
+    // take the first match, which is the exact name.
+    const first = ['-c', 'core.warnAmbiguousRefs=false'];
+    const name = line(
+      read([...first, 'rev-parse', '--symbolic-full-name', ref]) ?? Buffer.alloc(0),
+    );
+    if (name !== '') return name;
+    throw new ToolError('git-failed', 'git did not say which ref the trusted revision is');
+  }
+
   // Git may find another repository than the one whose .git is here, or be told by its
   // configuration that the working tree is elsewhere. Neither says anything about this one.
   const top = line(read(['rev-parse', '--show-toplevel']) ?? Buffer.alloc(0));
@@ -149,27 +191,21 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     versioned: true,
 
     resolve(ref) {
-      // A suffix such as `~1` is no part of the name.
-      const [name = ''] = ref.split(/[~^:]|@\{/u);
       // Git takes these two for what they say, whatever refs have their name.
-      if (name !== 'HEAD' && !OBJECT_ID.test(name)) {
+      if (ref !== 'HEAD' && !OBJECT_ID.test(ref)) {
         const refs = read(['rev-parse', '--symbolic', '--all'])?.toString().split('\n') ?? [];
-        if (ref.startsWith('refs/')) {
-          // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
-          // instead. The listing has the exact name.
-          if (!refs.includes(name)) return null;
-        } else if (fullNames(name).filter((full) => refs.includes(full)).length > 1) {
-          // Git would only warn, and take a tag that anyone may have pushed over a branch. The
-          // value stays unsaid: it may be a secret in the wrong variable.
-          const message =
-            'the revision asked for is ambiguous: its name stands for more than one ref; ' +
-            'give the full name, such as refs/remotes/origin/main';
-          throw new ToolError('git-failed', message);
-        }
+        // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
+        // instead. The listing has the exact name.
+        if (!ref.startsWith('refs/') || !refs.includes(ref)) return null;
+        refuseLookalikes([ref, target(ref)], refs);
       }
       const commit = verify(`${ref}^{commit}`);
-      // `^<ref>` is also an answer of Git, and no commit.
-      if (commit !== null) return OBJECT_ID.test(commit) ? commit : null;
+      if (commit !== null) {
+        // An id of the other length is no id to this repository: Git takes it for the name of a
+        // ref, or for an abbreviation.
+        const isOther = OBJECT_ID.test(ref) && ref.length !== commit.length;
+        return isOther ? null : commit;
+      }
       // Git also answers "no" for a commit it cannot read: the ref then names an object that
       // is not there, which is a failed read and not a revision that does not resolve.
       const object = verify(ref);

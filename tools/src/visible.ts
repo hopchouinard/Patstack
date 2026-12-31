@@ -1,9 +1,18 @@
 // How text of a document, of a file name or of Git is written where a person reads it. It comes
 // from a repository that is not trusted.
 
-// What a line must not hold as it is: it would break, hide or reorder the line on a screen. The
-// backslash is escaped too, so that no name can spell an escape.
-const UNPRINTABLE = /[\\\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu;
+// What a line must not hold as it is: it would break, hide or reorder the line on a screen, or
+// show as nothing. The backslash is escaped too, so that no name can spell an escape.
+// - \p{C}: control and format characters, surrogates, and what has no agreed look: private use
+//   and unassigned.
+// - Default_Ignorable_Code_Point: what Unicode has a screen leave out, such as the Hangul fillers
+//   and the variation selectors.
+// - The rest shows blank and has no property that says so: two Gondi viramas, the Khitan
+//   filler, the braille blank, the object replacement character, the blanks of Egyptian
+//   hieroglyphs and the null notehead.
+// Spaces (\p{Zs}) stay: one is seen, and a run is made one.
+const UNPRINTABLE =
+  /[\\\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u{11d45}\u{11d97}\u{16fe4}\u2800\ufffc\u{13441}\u{13442}\u{1d159}]/gu;
 
 // An escape that `visible` wrote, or one character.
 const UNIT = /\\(?:\\|u\{[0-9a-f]+\})|[^]/gu;

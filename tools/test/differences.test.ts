@@ -249,6 +249,9 @@ describe('differences between two versions', () => {
     ['U+2028', 'a\u2028b', 'a\\u{2028}b'],
     ['a bidirectional override', 'a\u202Eb', 'a\\u{202e}b'],
     ['a literal backslash', 'a\\u{a}', 'a\\\\u{a}'],
+    ['blank characters', `a${'\u3164'.repeat(80)}b`, `a${'\\u{3164}'.repeat(80)}b`],
+    ['a braille blank between spaces', 'a   \u2800   b', 'a \\u{2800} b'],
+    ['a private-use character', 'a\ue000b', 'a\\u{e000}b'],
   ])('writes a heading with %s visibly', (_, heading, written) => {
     const [found] = compare(source(''), source(`## ${heading}`));
     expect(found?.name).toBe(heading);

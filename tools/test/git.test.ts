@@ -11,7 +11,7 @@ import { delimiter, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { openRepository, trustedRevision } from '../src/git.ts';
-import { git, link, repository, toolError, tree } from './tree.ts';
+import { git, link, packedRef, repository, toolError, tree } from './tree.ts';
 
 /** The environment of a run, without the configuration of whoever runs the tests. */
 function environment(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
@@ -175,9 +175,8 @@ describe('a repository', () => {
     const root = repository();
     const repo = open(root);
 
-    expect(repo.resolve('main')).toBe(head(root));
-    expect(repo.resolve('nope')).toBeNull();
-    expect(repo.resolve('HEAD^{tree}')).toBeNull();
+    expect(repo.resolve('refs/heads/main')).toBe(head(root));
+    expect(repo.resolve('refs/heads/nope')).toBeNull();
     expect(repo.resolve('0'.repeat(40))).toBeNull();
   });
 
@@ -189,10 +188,24 @@ describe('a repository', () => {
     expect(toolError(() => open(root).resolve('HEAD')).code).toBe('git-failed');
   });
 
-  it('resolves only to the id of a commit', () => {
+  it('resolves nothing but HEAD, a full id and the exact name of a ref', () => {
     const root = repository();
+    const repo = open(root);
+    const id = head(root);
 
-    expect(open(root).resolve('^main')).toBeNull();
+    const others = ['main', 'heads/main', id.slice(0, 12), 'head', '^main', '--all', ''];
+    const suffixed = ['HEAD', id, 'refs/heads/main'].flatMap((name) =>
+      ['~0', '^0', '^{commit}', '@{0}', ':'].map((suffix) => `${name}${suffix}`),
+    );
+    for (const ref of [...others, ...suffixed]) expect(repo.resolve(ref), ref).toBeNull();
+  });
+
+  it('takes no ref whose name is an id of the other length', () => {
+    const root = repository();
+    const id = 'a'.repeat(64);
+    git(root, 'update-ref', `refs/tags/${id}`, 'HEAD');
+
+    expect(open(root).resolve(id)).toBeNull();
   });
 
   it('stops when a listing is not of the commit', () => {
@@ -210,18 +223,15 @@ describe('a repository', () => {
     rmSync(join(root, '.git', 'objects', commit.slice(0, 2), commit.slice(2)));
     const repo = open(root);
 
-    expect(toolError(() => repo.resolve('v1')).code).toBe('git-failed');
+    expect(toolError(() => repo.resolve('refs/tags/v1')).code).toBe('git-failed');
   });
 
-  it('takes a ref given in full with a suffix', () => {
+  it('takes the id of an annotated tag for the commit it names', () => {
     const root = repository();
-    git(root, 'commit', '--quiet', '--allow-empty', '--message=second');
+    git(root, 'tag', '--annotate', '--message=one', 'v1');
 
-    expect(open(root).resolve('refs/heads/main~1')).toBe(git(root, 'rev-parse', 'HEAD~1').trim());
-  });
-
-  it('does not read an option from a ref', () => {
-    expect(open(repository()).resolve('--all')).toBeNull();
+    const tag = git(root, 'rev-parse', 'refs/tags/v1').trim();
+    expect(open(root).resolve(tag)).toBe(head(root));
   });
 
   it('gives the user name, or nothing when it is not set', () => {
@@ -322,6 +332,7 @@ describe('a repository', () => {
       `${show} ${commit}:`,
       `${show} ${commit}:REVIEW.md`,
       'rev-parse --symbolic --all',
+      '-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name refs/heads/main',
       'rev-parse --verify --quiet --end-of-options refs/heads/main^{commit}',
     ];
     expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(
@@ -355,11 +366,17 @@ describe('trustedRevision', () => {
   it('takes the base ref when one is set', () => {
     const { root, local } = cloned();
 
-    expect(trustedRevision(open(root), 'main')).toEqual({ basis: 'base-ref', commit: local });
+    expect(trustedRevision(open(root), 'refs/heads/main')).toEqual({
+      basis: 'base-ref',
+      commit: local,
+    });
   });
 
   it('has none when the base ref does not resolve', () => {
-    expect(trustedRevision(open(repository()), 'nope')).toEqual({ basis: 'none', commit: null });
+    expect(trustedRevision(open(repository()), 'refs/heads/nope')).toEqual({
+      basis: 'none',
+      commit: null,
+    });
   });
 
   it('takes origin/HEAD with a remote', () => {
@@ -403,23 +420,68 @@ describe('trustedRevision', () => {
     expect(trustedRevision(open(root), null)).toEqual({ basis: 'origin-head', commit: upstream });
   });
 
-  it('stops when a name stands for more than one ref', () => {
+  it('takes a ref given in full beside a tag of the same name', () => {
     const { root, upstream, local } = cloned();
-    const base = (ref: string) => trustedRevision(open(root), ref).commit;
-    expect(base('origin/main')).toBe(upstream);
-    expect(base('origin')).toBe(upstream);
-
     git(root, 'tag', 'origin/main');
-    git(root, 'branch', 'origin');
-    for (const ref of ['origin/main', 'origin/main~0', 'origin/main^{commit}', 'origin']) {
-      const { code, message } = toolError(() => base(ref));
-      expect(code).toBe('git-failed');
-      expect(message).toContain('more than one ref');
-      expect(message).not.toContain(`"${ref}"`);
-    }
+    git(root, 'tag', 'refs/remotes/origin/main');
+
+    const base = (ref: string) => trustedRevision(open(root), ref).commit;
     expect(base('refs/remotes/origin/main')).toBe(upstream);
     expect(base('refs/tags/origin/main')).toBe(local);
-    expect(base('main')).toBe(local);
+  });
+
+  // In packed-refs, which holds both names on every file system.
+  it.each([
+    ['another letter case', 'refs/remotes/origin/Main'],
+    ['another letter case in a directory', 'refs/remotes/Origin/main'],
+    ['an invisible character', 'refs/remotes/origin/ma\u200din'],
+  ])('stops at a ref that differs from the trusted one by %s', (_, name) => {
+    const { root, upstream, local } = cloned();
+    packedRef(root, name, local);
+
+    const base = (ref: string | null) => trustedRevision(open(root), ref);
+    for (const ref of [null, 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main', name]) {
+      const { code, message } = toolError(() => base(ref));
+      expect(code).toBe('git-failed');
+      expect(message).toContain('full commit id');
+      expect(message).not.toContain('refs/');
+    }
+    expect(base(upstream).commit).toBe(upstream);
+    expect(base('HEAD').commit).toBe(local);
+    expect(base('refs/heads/main').commit).toBe(local);
+  });
+
+  it('stops at a ref that differs from origin/HEAD by letter case', () => {
+    const { root, upstream, local } = cloned();
+    packedRef(root, 'refs/remotes/origin/head', local);
+
+    expect(toolError(() => trustedRevision(open(root), null)).code).toBe('git-failed');
+    expect(trustedRevision(open(root), 'refs/remotes/origin/main').commit).toBe(upstream);
+  });
+
+  it('finds the ref behind origin/HEAD also beside a tag of its name', () => {
+    const { root } = lookalike();
+    packedRef(root, 'refs/remotes/origin/MAIN', head(root));
+
+    expect(toolError(() => trustedRevision(open(root), null)).code).toBe('git-failed');
+  });
+
+  it.each([
+    ['e with an accent, composed or not', '\u00e9', 'e\u0301'],
+    ['a long s and an s', '\u017f', 's'],
+    ['a kelvin sign and a k', '\u212a', 'k'],
+    ['a sharp s, its capital', '\u00df', '\u1e9e'],
+    ['a sharp s and two s', '\u1e9e', 'SS'],
+    ['the two small sigmas', '\u03c2', '\u03c3'],
+  ])('stops at names that differ by %s', (_, one, other) => {
+    const root = repository();
+    const names = [one, other].map((char) => `refs/heads/x${char}y`);
+    for (const name of names) packedRef(root, name, head(root));
+
+    for (const name of names) {
+      expect(toolError(() => open(root).resolve(name)).code).toBe('git-failed');
+    }
+    expect(open(root).resolve('refs/heads/main')).toBe(head(root));
   });
 
   it('takes a commit id for that commit, whatever refs have its name', () => {
@@ -428,7 +490,6 @@ describe('trustedRevision', () => {
     git(root, 'update-ref', `refs/heads/${upstream}`, 'HEAD');
 
     expect(trustedRevision(open(root), upstream).commit).toBe(upstream);
-    expect(trustedRevision(open(root), `${upstream}~0`).commit).toBe(upstream);
   });
 
   it('takes HEAD for the commit checked out, whatever refs have its name', () => {

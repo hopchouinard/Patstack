@@ -3,7 +3,18 @@ import { chmodSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DiscoverResult } from '../src/discover.ts';
-import { baseline, contract, document, git, link, record, toolError, tree, write } from './tree.ts';
+import {
+  baseline,
+  contract,
+  document,
+  git,
+  link,
+  packedRef,
+  record,
+  toolError,
+  tree,
+  write,
+} from './tree.ts';
 import { BLOCK, DATE, MANIFEST, problems, world } from './world.ts';
 
 const ORG = 'profiles/organization';
@@ -875,7 +886,7 @@ describe('the repository', () => {
     expect(evidence(blocked, 'no-trusted-revision').join()).toContain('refs/remotes/origin/main');
     expect(versions(blocked)).toEqual([]);
 
-    const remedied = unattended({ PATSTACK_BASE_REF: 'main' });
+    const remedied = unattended({ PATSTACK_BASE_REF: 'refs/heads/main' });
     expect(remedied.trusted_revision?.basis).toBe('base-ref');
     expect(remedied.mode).toBe('contract-execution');
 
@@ -883,6 +894,32 @@ describe('the repository', () => {
     expect(interactive.trusted_revision).toEqual({ basis: 'none', commit: null });
     expect(interactive.question?.recommended).toBe('use-working-tree');
     expect(versions(interactive)).toEqual([`${REVIEW} provisional`]);
+  });
+
+  it('stops at a base revision that is not given in full, with or without version control', () => {
+    for (const repo of [{}, undefined]) {
+      const env = { PATSTACK_BASE_REF: 'main' };
+      const { code, message } = toolError(world({ ...(repo && { repo }), env }).run);
+      expect(code).toBe('git-failed');
+      expect(message).toContain('refs/remotes/origin/main');
+
+      const gone = world({ ...(repo && { repo }), env: { PATSTACK_BASE_REF: 'refs/heads/gone' } });
+      const result = stopped(gone.run(), 'failed');
+      expect(evidence(result, 'schema-invalid')).toEqual([
+        expect.stringMatching(/^PATSTACK_BASE_REF: /),
+      ]);
+    }
+  });
+
+  it('stops at a branch whose name differs from the default one by letter case', () => {
+    const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    expect(run().trusted_revision?.basis).toBe('origin-head');
+
+    git(repo, 'commit', '--quiet', '--allow-empty', '--message=pushed');
+    packedRef(repo, 'refs/remotes/origin/Main', git(repo, 'rev-parse', 'HEAD').trim());
+    expect(toolError(run).code).toBe('git-failed');
   });
 
   it('asks in a repository without a commit', () => {

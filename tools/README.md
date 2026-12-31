@@ -218,7 +218,13 @@ patstack discover --skill <dir> --evaluation-date YYYY-MM-DD [--repo <dir>]
 
 Everything else comes from the [`PATSTACK_*` variables](../core/KNOWLEDGE-RESOLUTION.md#11-run-context-table). Set `PATSTACK_INTERACTIVE=0` in CI, where nobody can answer a question.
 
-Give `PATSTACK_BASE_REF` the full name of a ref, for example `refs/remotes/origin/main`. A short name such as `origin/main` can also be that of a tag that somebody pushed. When it stands for more than one ref, the tool stops with `git-failed`.
+`PATSTACK_BASE_REF` takes the full name of a ref, for example `refs/remotes/origin/main`, a full commit id, or `HEAD`. Anything else stops the tool with `git-failed`: a short name such as `origin/main` or an abbreviated id can also be the name of a tag that somebody pushed, and a suffix such as `~1` is not accepted.
+
+**A pushed branch can pass for the default one.** Where the file system ignores letter case, as on most Macs, Git can read a pushed branch `Main` when it is asked for `main`. The tool stops with `git-failed`, on every system, when it sees two such refs. It cannot always see them. When `origin/main` is a file of its own under `.git/refs`, fetching `Main` overwrites that file, and Git then lists `main` alone, with the commit of `Main`. A later fetch prints an error and puts the right commit back, and the one after that can overwrite it again.
+
+On any system, a clone that has no `refs/remotes/origin/HEAD` gets one from a pushed branch that is called `HEAD`, and the tool takes it for the default branch.
+
+Two things help: block such branch names on the server (on GitHub, with a ruleset), or set `PATSTACK_BASE_REF` to a full commit id that you got from somewhere other than this clone.
 
 The tool writes nothing and never uses the network. Of Git it runs only `rev-parse`, `show` and `config user.name`, without any program that the repository configures.
 
@@ -268,17 +274,17 @@ In a repository whose approved `REVIEW.md` was edited and not committed, the end
 | `1`  | `discover` is `blocked` or `failed`: the run cannot go on.                                                                  |
 | `2`  | No answer: the output is `{"tool", "error": {"code", "message"}}`. An agent then follows the written procedure of the core. |
 
-| Error code           | Cause                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| `usage`              | Wrong arguments, or a directory that is not there or cannot be listed.                             |
-| `date-mismatch`      | `--evaluation-date` and `PATSTACK_EVALUATION_DATE` differ.                                         |
-| `tool-in-repository` | The tool's own code lies in the repository it is asked about.                                      |
-| `unsupported-core`   | The `SKILL.md` of the skill does not carry the core block of the version this tool knows.          |
-| `git-missing`        | The directory is under version control, and there is no `git` on `PATH`.                           |
-| `untrusted-git`      | The first `git` on `PATH` leads into the repository.                                               |
-| `git-failed`         | Git could not read something, or `PATSTACK_BASE_REF` is ambiguous, so the answer would be a guess. |
-| `document-too-large` | A document that discovery has to read has more than 128 KiB. The message names it.                 |
-| `internal`           | A fault in the tool.                                                                               |
+| Error code           | Cause                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `usage`              | Wrong arguments, or a directory that is not there or cannot be listed.                                       |
+| `date-mismatch`      | `--evaluation-date` and `PATSTACK_EVALUATION_DATE` differ.                                                   |
+| `tool-in-repository` | The tool's own code lies in the repository it is asked about.                                                |
+| `unsupported-core`   | The `SKILL.md` of the skill does not carry the core block of the version this tool knows.                    |
+| `git-missing`        | The directory is under version control, and there is no `git` on `PATH`.                                     |
+| `untrusted-git`      | The first `git` on `PATH` leads into the repository.                                                         |
+| `git-failed`         | Git could not read something, `PATSTACK_BASE_REF` is not given in full, or the trusted ref has a look-alike. |
+| `document-too-large` | A document that discovery has to read has more than 128 KiB. The message names it.                           |
+| `internal`           | A fault in the tool.                                                                                         |
 
 ### Comparing two machines
 
