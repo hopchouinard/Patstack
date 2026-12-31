@@ -118,3 +118,4 @@ None yet. This section is completed by the maintainer when the ADR is decided.
 Requirements whose proposed marker names this ADR:
 
 - PS-PKG-007, PS-PKG-008
+- PS-EXE-050

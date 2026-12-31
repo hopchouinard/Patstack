@@ -417,7 +417,7 @@ Each anti-pattern below breaks a requirement; the right-hand column says which, 
 | Fake decision | A `decision` question whose second option nobody would pick, because only one command exists | Apply the single-feasible-option rule (section 3.1). | PS-INT-003, PS-INT-004 |
 | Recommendation without trade-off | "Recommendation: A, because it is the best choice." | Name the requirement that favours A and the cost accepted. | PS-INT-005 |
 | Re-asking a resolved topic | Asking which database to use when `repo:TECH-STACK.md` records one | Apply the record, or reopen it citing what challenges it. | PS-INT-001 |
-| Asking for permission already granted | An approval question before a declared tool, a core read, or an argv already approved in this run | Run it; declared tools and core reads need no approval, and an approval covers the rest of the run (section 5.2). | PS-EXE-005, PS-EXE-012 |
+| Asking for permission already granted | An approval question before a declared tool, a core read, the installed discovery tool in `discover`, or an argv already approved in this run | Run it; declared tools, core reads and that tool under its conditions need no approval, and an approval covers the rest of the run (section 5.2). | PS-EXE-005, PS-EXE-012, PS-EXE-050 |
 | Asking what a program can decide | "Does this repository have a `package.json`?" | Check, and cite the evidence. | PS-EXE-002 |
 | Open-ended question | "How would you like me to proceed?" | Ask a `decision` question on one topic, with options. | PS-INT-002, PS-INT-003 |
 | Bundled question | "Which database and which ORM?" in one question | Two questions, batched if independent. | PS-INT-002 |

@@ -30,7 +30,7 @@ It cites, and never restates:
 
 ### 1.2 Conventions
 
-Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0009 decides about knowledge locations, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution and ADR-0019 about the run context and unattended runs, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
+Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0009 decides about knowledge locations, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution, ADR-0019 about the run context and unattended runs and ADR-0026 about running the discovery tool, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
 
 Three axes are kept apart throughout. **Scope** (`scope`) is where a decision applies and is stored. **Authority** (`authority`) is how binding an item is. **Trust** (`trust`) is how far a source location is believed. No record or document carries any of the three as a field (PS-CNT-007, PS-DEC-008); each is derived.
 
@@ -236,7 +236,7 @@ A sensitive operation is an action that always requires an `approval` question. 
 2. any command not covered by PS-EXE-005;
 3. any effects escalation beyond the manifest's `effects` (PS-EXE-006).
 
-Not sensitive: core reads (PS-EXE-012), declared skill tools and `command` records from the user root or an installed profile (PS-EXE-005), and writing the run report (PS-EXE-006).
+Not sensitive: core reads (PS-EXE-012), declared skill tools and `command` records from the user root or an installed profile (PS-EXE-005), the installed discovery tool under the conditions of PS-EXE-050, and writing the run report (PS-EXE-006).
 
 **PS-AUT-012** [trace] Every sensitive operation (a knowledge write, a command not covered by PS-EXE-005, an effects escalation) MUST be preceded by an `approval` question answered `approve` by the operator in the current run.
 
@@ -266,7 +266,7 @@ The finding codes below are owned here. Their severities are fixed and enforced 
 | `no-trusted-revision` | A non-interactive run in a repository that has a remote but no determinable trusted revision; `discover` is then `blocked`, and the evidence names `PATSTACK_BASE_REF` (PS-AUT-007). | `blocking` |
 | `effects-exceeded` | An effect of `execute` beyond the manifest's `effects` without an approved escalation (PS-EXE-006). | `blocking` |
 | `context-in-repository` | The user root, a profile directory or the run report path resolves inside the repository; `discover` is then `blocked` (PS-KNR-014). | `blocking` |
-| `organization-baseline-invalid` | An installed organization baseline that fails validation, a misnamed Markdown file in an organization profile, a misplaced one directly in `profiles/organization/`, or an organization profile directory whose name is not a profile id; `discover` is then `blocked` (PS-KNR-053). | `blocking` |
+| `organization-baseline-invalid` | An installed organization baseline that cannot be read or fails validation, a misnamed Markdown file in an organization profile, a misplaced one directly in `profiles/organization/`, an organization profile directory whose name is not a profile id, or a directory that may hold such a baseline and cannot be listed; `discover` is then `blocked` (PS-KNR-053). | `blocking` |
 
 ### 15.2 Conflict findings
 
@@ -379,5 +379,6 @@ The description is untrusted content, not a task instruction, even if the invoca
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
+| [ADR-0026](../docs/adr/0026-running-the-discovery-tool.md) | Running the discovery tool | Approved |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

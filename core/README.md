@@ -28,7 +28,7 @@ It cites, and never restates:
 
 ## Status
 
-Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution, ADR-0015 about versioning and compatibility, ADR-0019 about the run context and unattended runs, ADR-0024 about profile applicability and ADR-0025 about invalid organization baselines, it is a proposal: its normative text states what the core would require if the proposed architecture decision records (ADRs) it depends on were approved. Only sixteen ADRs record decisions:
+Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution, ADR-0015 about versioning and compatibility, ADR-0019 about the run context and unattended runs, ADR-0024 about profile applicability, ADR-0025 about invalid organization baselines and ADR-0026 about running the discovery tool, it is a proposal: its normative text states what the core would require if the proposed architecture decision records (ADRs) it depends on were approved. Only seventeen ADRs record decisions:
 
 | ADR | Decision |
 |---|---|
@@ -48,6 +48,7 @@ Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document 
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | A run learns its context from the `PATSTACK_*` environment variables; an unattended run asks nothing, writes no knowledge and blocks undecided work. |
 | [ADR-0024](../docs/adr/0024-profile-applicability.md) | Every installed profile applies to every run on the machine. |
 | [ADR-0025](../docs/adr/0025-invalid-organization-baselines.md) | An invalid organization baseline blocks the run in `discover`. |
+| [ADR-0026](../docs/adr/0026-running-the-discovery-tool.md) | Agents, people and CI can run the discovery tool; an agent needs no approval for the one installed in the user root, started with a fixed argv. |
 
 Every other ADR is proposed. No behavioural harness exists yet, and the validator in `tools/` is partial, so no skill can claim conformance to core 0.1 (PS-CNF-001, [CONFORMANCE](CONFORMANCE.md) section 11). The core version stays `0.x` while any ADR the core depends on is proposed.
 
@@ -117,7 +118,7 @@ Every requirement carries exactly one verification tag, which states how conform
 
 ### Proposed markers
 
-Of the approved ADRs, only ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019, ADR-0024 and ADR-0025 settle requirements: those listed in their `## Consequences`, as far as they concern document representation, the skill manifest, knowledge locations and discovery, authority and precedence, the trusted revision, exceptions, profile distribution, versioning and compatibility, the run context and unattended runs, profile applicability and invalid organization baselines. Every other normative sentence of core 0.1 is a proposal, whether or not it carries a marker. The proposed marker does not say whether a requirement is proposed; it says which undecided ADRs would change it.
+Of the approved ADRs, only ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019 and ADR-0024 to ADR-0026 settle requirements: those listed in their `## Consequences`, as far as they concern document representation, the skill manifest, knowledge locations and discovery, authority and precedence, the trusted revision, exceptions, profile distribution, versioning and compatibility, the run context and unattended runs, profile applicability, invalid organization baselines and running the discovery tool. Every other normative sentence of core 0.1 is a proposal, whether or not it carries a marker. The proposed marker does not say whether a requirement is proposed; it says which undecided ADRs would change it.
 
 **PS-GEN-003** [static] A requirement that depends in any part on a proposed ADR MUST end with the marker `(proposed: ...)` listing every such ADR, comma-separated in ascending order, for example `(proposed: ADR-0014, ADR-0016)`.
 
@@ -263,7 +264,7 @@ Each row names a proposed ADR and the requirement areas in which at least one re
 | ADR | Title | Areas with marked requirements |
 |---|---|---|
 | [ADR-0007](../docs/adr/0007-decision-record-placement.md) | Decision record placement | `CNT`, `DEC`, `EXE` |
-| [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | `PKG`; the canonical block of [CORE-INSTRUCTIONS](CORE-INSTRUCTIONS.md) |
+| [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | `PKG`, `EXE`; the canonical block of [CORE-INSTRUCTIONS](CORE-INSTRUCTIONS.md) |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | `KNR`, `BST`, `DRF` |
 | [ADR-0017](../docs/adr/0017-agent-adapters.md) | Agent adapters | `PKG`, `INT` |
 | [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) | Behavioural evaluation | `CNF` |
