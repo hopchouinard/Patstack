@@ -93,6 +93,13 @@ describe('openRepository', () => {
     expect(toolError(() => open(root)).code).toBe('git-failed');
   });
 
+  it('stops when the working tree it is told of does not exist', () => {
+    const root = repository();
+    git(root, 'config', 'core.worktree', join(tree(), 'missing'));
+
+    expect(toolError(() => open(root)).code).toBe('git-failed');
+  });
+
   it('stops without git', () => {
     const root = repository();
 
@@ -121,6 +128,18 @@ describe('openRepository', () => {
       const path = [first, process.env['PATH']].join(delimiter);
       expect(toolError(() => open(join(root, 'sub'), { PATH: path })).code).toBe('untrusted-git');
     }
+    expect(existsSync(trace)).toBe(false);
+  });
+
+  it('refuses a git behind a linked directory of the repository', () => {
+    const trace = join(tree(), 'trace');
+    const root = repository();
+    const bin = tree();
+    script(bin, 'git', `echo ran >> '${trace}'`);
+    link(bin, root, 'links');
+    const path = [join(root, 'links'), process.env['PATH']].join(delimiter);
+
+    expect(toolError(() => open(root, { PATH: path })).code).toBe('untrusted-git');
     expect(existsSync(trace)).toBe(false);
   });
 });
@@ -170,6 +189,37 @@ describe('a repository', () => {
     expect(toolError(() => open(root).resolve('HEAD')).code).toBe('git-failed');
   });
 
+  it('resolves only to the id of a commit', () => {
+    const root = repository();
+
+    expect(open(root).resolve('^main')).toBeNull();
+  });
+
+  it('stops when a listing is not of the commit', () => {
+    const root = repository({ 'REVIEW.md': 'x' });
+    const repo = open(root);
+    const excluded = `^${head(root)}`;
+
+    expect(toolError(() => repo.rootFile(excluded, 'REVIEW.md')).code).toBe('git-failed');
+  });
+
+  it('stops when a tag names a commit that cannot be read', () => {
+    const root = repository();
+    const commit = head(root);
+    git(root, 'tag', '--annotate', '--message=one', 'v1');
+    rmSync(join(root, '.git', 'objects', commit.slice(0, 2), commit.slice(2)));
+    const repo = open(root);
+
+    expect(toolError(() => repo.resolve('v1')).code).toBe('git-failed');
+  });
+
+  it('takes a ref given in full with a suffix', () => {
+    const root = repository();
+    git(root, 'commit', '--quiet', '--allow-empty', '--message=second');
+
+    expect(open(root).resolve('refs/heads/main~1')).toBe(git(root, 'rev-parse', 'HEAD~1').trim());
+  });
+
   it('does not read an option from a ref', () => {
     expect(open(repository()).resolve('--all')).toBeNull();
   });
@@ -213,7 +263,7 @@ describe('a repository', () => {
     script(
       bin,
       'git',
-      `echo "$* [$(env | grep '^GIT_NO_\\|^GIT_DIR=' | tr '\\n' ' ')]" >> '${log}'\nexec '${real ?? ''}' "$@"`,
+      `echo "$* [$(env | grep '^GIT_[AND]' | sort | tr '\\n' ' ')]" >> '${log}'\nexec '${real ?? ''}' "$@"`,
     );
 
     const repo = open(root, {
@@ -223,6 +273,7 @@ describe('a repository', () => {
     repo.hasRemote();
     repo.userName();
     repo.rootFile(repo.resolve('HEAD') ?? '', 'REVIEW.md');
+    repo.resolve('refs/heads/main');
 
     const common =
       '--no-pager --no-optional-locks -c core.fsmonitor=false -c core.hooksPath=/dev/null';
@@ -235,9 +286,11 @@ describe('a repository', () => {
       'rev-parse --verify --quiet --end-of-options HEAD^{commit}',
       `${show} ${commit}:`,
       `${show} ${commit}:REVIEW.md`,
+      'rev-parse --symbolic --all',
+      'rev-parse --verify --quiet --end-of-options refs/heads/main^{commit}',
     ];
     expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(
-      calls.map((call) => `${common} ${call} [GIT_NO_LAZY_FETCH=1 ]`),
+      calls.map((call) => `${common} ${call} [GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 ]`),
     );
   });
 
@@ -282,6 +335,34 @@ describe('trustedRevision', () => {
     git(root, 'remote', 'set-head', 'origin', '--delete');
 
     expect(trustedRevision(open(root), null)).toEqual({ basis: 'none', commit: null });
+  });
+
+  /** A clone with a tag whose name is that of origin/HEAD, on the local commit. */
+  function lookalike(): { root: string; upstream: string } {
+    const { root, upstream } = cloned();
+    git(root, 'tag', 'refs/remotes/origin/HEAD');
+    return { root, upstream };
+  }
+
+  it('does not take a look-alike for an absent origin/HEAD', () => {
+    const { root } = lookalike();
+    git(root, 'remote', 'set-head', 'origin', '--delete');
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'none', commit: null });
+  });
+
+  it('does not take a look-alike for a dangling origin/HEAD', () => {
+    const { root } = lookalike();
+    git(root, 'update-ref', '-d', 'refs/remotes/origin/main');
+    git(root, 'update-ref', 'refs/remotes/origin/other', 'HEAD');
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'none', commit: null });
+  });
+
+  it('takes origin/HEAD beside a look-alike', () => {
+    const { root, upstream } = lookalike();
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'origin-head', commit: upstream });
   });
 
   it('takes HEAD without a remote', () => {

@@ -57,7 +57,7 @@ export function inside(root: string, path: string): string[] | null {
 }
 
 /** Where each symbolic link stands that resolving an existing path follows. */
-function linksFollowed(path: string): string[] {
+export function linksFollowed(path: string): string[] {
   const links: string[] = [];
   const split = (part: string): string[] => part.split(sep === '/' ? '/' : /[\\/]/);
   // Not `resolve`: it would drop a "link/.." without following the link.

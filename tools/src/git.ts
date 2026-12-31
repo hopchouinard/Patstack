@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { ToolError } from './errors.ts';
-import { inside } from './location.ts';
+import { inside, linksFollowed } from './location.ts';
 
 export interface Repository {
   root: string; // real path; the given directory without version control
@@ -31,6 +31,7 @@ const ALWAYS = [
 ];
 const SHOW = ['show', '--no-textconv', '--no-ext-diff', '--no-color', '--no-show-signature'];
 const MAX_OUTPUT = 64 * 1024 * 1024;
+const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u; // SHA-1 or SHA-256
 
 /** The nearest directory at or above `dir` that holds version-control metadata. */
 function holder(dir: string): string | null {
@@ -49,7 +50,7 @@ function isProgram(file: string): boolean {
   }
 }
 
-/** The first `git` on `PATH`, refused when it or what it links to is in the repository. */
+/** The first `git` on `PATH`, refused when it, or a link on the way to it, is in the repository. */
 function findGit(path: string, repo: string): string {
   // A relative entry would be read against a directory the repository may control.
   const found = path
@@ -58,10 +59,9 @@ function findGit(path: string, repo: string): string {
     .map((entry) => join(entry, 'git'))
     .find(isProgram);
   if (found === undefined) throw new ToolError('git-missing', 'there is no git on PATH');
-  // As found, with the directories above it resolved so that the two can be compared.
-  const listed = join(realpathSync.native(dirname(found)), 'git');
   const real = realpathSync.native(found);
-  if (inside(repo, listed) || inside(repo, real)) {
+  // A link of the repository decides what runs, also when it leads out again.
+  if ([real, ...linksFollowed(found)].some((place) => inside(repo, place))) {
     throw new ToolError('untrusted-git', `"${found}" leads into the repository "${repo}"`);
   }
   return real;
@@ -89,6 +89,8 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     ...Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('GIT_'))),
     // A partial clone would otherwise fetch, with a program its configuration names.
     GIT_NO_LAZY_FETCH: '1',
+    // Older Git does not know that variable: no transport may be used either.
+    GIT_ALLOW_PROTOCOL: '',
   };
 
   /** The output of a read, or `null` for the exit status that is an answer: "no". */
@@ -115,7 +117,13 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
   // Git may find another repository than the one whose .git is here, or be told by its
   // configuration that the working tree is elsewhere. Neither says anything about this one.
   const top = line(read(['rev-parse', '--show-toplevel']) ?? Buffer.alloc(0));
-  if (realpathSync.native(top) !== root) {
+  let working: string | null = null;
+  try {
+    working = realpathSync.native(top);
+  } catch {
+    // A working tree that is not there is not this one.
+  }
+  if (working !== root) {
     throw new ToolError('git-failed', `git reads "${top}", not the repository at "${root}"`);
   }
 
@@ -124,13 +132,22 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     versioned: true,
 
     resolve(ref) {
+      // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
+      // instead. The listing has the exact name; a suffix such as `~1` is no part of it.
+      if (ref.startsWith('refs/')) {
+        const [name = ''] = ref.split(/[~^:]|@\{/u);
+        const refs = read(['rev-parse', '--symbolic', '--all']);
+        if (!refs?.toString().split('\n').includes(name)) return null;
+      }
       const commit = verify(`${ref}^{commit}`);
-      if (commit !== null) return commit;
+      // `^<ref>` is also an answer of Git, and no commit.
+      if (commit !== null) return OBJECT_ID.test(commit) ? commit : null;
       // Git also answers "no" for a commit it cannot read: the ref then names an object that
       // is not there, which is a failed read and not a revision that does not resolve.
       const object = verify(ref);
       if (object === null || object === ref.toLowerCase()) return null;
-      if (verify(`${object}^{object}`) !== null) return null;
+      // Peeled through annotated tags, so that what they name is read too.
+      if (verify(`${object}^{}`) !== null) return null;
       throw new ToolError('git-failed', `"${ref}" names "${object}", which cannot be read`);
     },
 
@@ -139,8 +156,12 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     rootFile(commit, name) {
       // The listing first: `rev-parse <commit>:<path>` also says "missing" when the objects
       // are not there. A header and a blank line come before the names.
-      const listing = read([...SHOW, `${commit}:`]);
-      const names = listing?.toString().split('\n').slice(2) ?? [];
+      const listing = read([...SHOW, `${commit}:`])?.toString() ?? '';
+      const header = `tree ${commit}:\n\n`;
+      if (!listing.startsWith(header)) {
+        throw new ToolError('git-failed', `git did not list the root of "${commit}"`);
+      }
+      const names = listing.slice(header.length).split('\n');
       return names.includes(name) ? read([...SHOW, `${commit}:${name}`]) : null;
     },
 
