@@ -13,6 +13,7 @@ interface SchemaFile {
     {
       allOf?: { not?: { enum?: string[] } }[];
       not?: { pattern?: string };
+      pattern?: string;
       properties?: { topic?: { not?: { pattern?: string } } };
     }
   >;
@@ -35,6 +36,17 @@ function reservedContractTypes(): ReadonlySet<string> {
 }
 
 export const RESERVED_CONTRACT_TYPES = reservedContractTypes();
+
+function kebabPattern(): RegExp {
+  const pattern = common.$defs?.['kebab-id']?.pattern;
+  if (!pattern) {
+    throw new Error('common.schema.json: no pattern in $defs["kebab-id"]');
+  }
+  return new RegExp(pattern, 'u');
+}
+
+/** The pattern of `kebab-id` without its length limit. */
+export const KEBAB_PATTERN = kebabPattern();
 
 function reservedItemPrefix(): RegExp {
   const pattern = common.$defs?.['item-id']?.not?.pattern;

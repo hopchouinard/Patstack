@@ -3,6 +3,7 @@
 import { lstatSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, parse, relative, sep } from 'node:path';
 import { ToolError } from './errors.ts';
+import { surveyProfiles } from './profiles.ts';
 
 export interface Roots {
   repoRoot: string | null;
@@ -56,8 +57,30 @@ export function inside(root: string, path: string): string[] | null {
   return parts[0] === '..' || isAbsolute(rest) ? null : parts;
 }
 
-/** Where each symbolic link stands that resolving an existing path follows. */
-export function linksFollowed(path: string): string[] {
+// As many as a system follows before it calls a chain of links a loop.
+const MAX_LINKS = 40;
+
+function isLink(path: string): boolean {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    // What is not there, or cannot be examined, is taken as named.
+    return false;
+  }
+}
+
+/** The real path of the longest prefix that exists, with the rest appended. */
+function onDisk(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    const parent = dirname(path);
+    return parent === path ? path : join(onDisk(parent), basename(path));
+  }
+}
+
+/** Where resolving a path ends, and where each symbolic link stands that it follows. */
+function follow(path: string): { links: string[]; end: string } {
   const links: string[] = [];
   const split = (part: string): string[] => part.split(sep === '/' ? '/' : /[\\/]/);
   // Not `resolve`: it would drop a "link/.." without following the link.
@@ -71,7 +94,7 @@ export function linksFollowed(path: string): string[] {
       continue;
     }
     const next = join(at, part);
-    if (!lstatSync(next).isSymbolicLink()) {
+    if (links.length === MAX_LINKS || !isLink(next)) {
       at = next;
       continue;
     }
@@ -82,21 +105,33 @@ export function linksFollowed(path: string): string[] {
     if (isAbsolute(target)) at = root;
     pending.unshift(...split(target.slice(root.length)));
   }
-  return links;
+  return { links, end: onDisk(at) };
+}
+
+/** Where each symbolic link stands that resolving a path follows. */
+export function linksFollowed(path: string): string[] {
+  return follow(path).links;
+}
+
+/** The place `path` leads to, or a link on the way there, that is inside the repository. */
+function placeInside(repo: string, path: string): string | undefined {
+  const { links, end } = follow(path);
+  const root = onDisk(repo);
+  return [end, ...links].find((place) => inside(root, place));
+}
+
+/** Whether `path`, which need not exist, is or passes through a place inside the repository. */
+export function leadsInside(repo: string, path: string): boolean {
+  return placeInside(repo, path) !== undefined;
 }
 
 /**
  * A repository must not be able to supply the user root, a profile or a baseline (PS-KNR-014):
  * neither the place that `path` leads to nor a link on the way there may be inside it.
  */
-export function keepOutside(
-  repo: string | null,
-  real: string,
-  path: string,
-  name = `"${path}"`,
-): void {
+export function keepOutside(repo: string | null, path: string, name = `"${path}"`): void {
   if (repo === null) return;
-  const found = [real, ...linksFollowed(path)].find((place) => inside(repo, place));
+  const found = placeInside(repo, path);
   if (found !== undefined) {
     throw new ToolError(
       'context-in-repository',
@@ -105,38 +140,17 @@ export function keepOutside(
   }
 }
 
-/**
- * The real path of a directory the user root leads to, or `null` for anything else or nothing.
- * What it leads to is kept outside the repository, whatever it is; a dead link is an error.
- */
-function directory(path: string, repo: string | null): string | null {
-  const entry = lstatSync(path, { throwIfNoEntry: false });
-  if (!entry) return null;
-  let real: string;
-  try {
-    // Throws where a link leads nowhere, or round in a loop.
-    real = realpathSync.native(path);
-  } catch (error) {
-    if (!entry.isSymbolicLink()) throw error;
-    throw new ToolError('invalid-baseline', `"${path}" is a link that leads nowhere`);
-  }
-  keepOutside(repo, real, path);
-  return statSync(real).isDirectory() ? real : null;
-}
-
 function installedProfiles(user: string, repo: string | null): Profile[] {
-  if (directory(join(user, 'profiles'), repo) === null) return [];
-  return (['organization', 'team'] as const).flatMap((scope) => {
-    const level = join(user, 'profiles', scope);
-    if (directory(level, repo) === null) return [];
-    return readdirSync(level)
-      .filter((id) => !id.startsWith('.'))
-      .sort()
-      .flatMap((id) => {
-        const path = directory(join(level, id), repo);
-        return path === null ? [] : [{ scope, id, path }];
-      });
-  });
+  const { profiles, problems, escaped } = surveyProfiles(user, repo);
+  for (const path of escaped) keepOutside(repo, path);
+  // A profile directory that is closed is for who reads it; a team one carries no mandate.
+  const closed = problems.find(
+    ({ reason, token }) => reason === 'unlistable' && token.split('/').length < 3,
+  );
+  if (closed) throw new ToolError('usage', `${closed.token} cannot be listed`);
+  const dead = problems.find(({ reason }) => reason === 'dead-link');
+  if (dead) throw new ToolError('invalid-baseline', `${dead.token} is a link that leads nowhere`);
+  return profiles.map(({ scope, id, path }) => ({ scope, id, path }));
 }
 
 /** Resolves the roots and the installed profiles, and checks what has to hold before a run. */
@@ -144,7 +158,7 @@ export function resolveRoots(roots: Roots): ResolvedRoots {
   const repo = roots.repoRoot === null ? null : resolveRoot(roots.repoRoot);
   const user = roots.userRoot === null ? null : resolveRoot(roots.userRoot);
   if (user === null) return { repo, user, profiles: [] };
-  keepOutside(repo, user, roots.userRoot ?? user);
+  keepOutside(repo, roots.userRoot ?? user);
   return { repo, user, profiles: installedProfiles(user, repo) };
 }
 

@@ -1,0 +1,180 @@
+// The installed profiles as facts (core/KNOWLEDGE-RESOLUTION.md sections 3.2 and 4). Nothing here
+// throws for a state of the user root: every problem is listed, and the caller says what it means.
+
+import { accessSync, constants, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { join, parse } from 'node:path';
+import { isMarkdown } from './grammar.ts';
+import { leadsInside, location, type Profile } from './location.ts';
+import { hasForm, KEBAB_PATTERN, RESERVED_CONTRACT_TYPES } from './schemas.ts';
+
+export interface ProfileFile {
+  token: string;
+  path: string; // where it is installed, wherever a link leads
+  name: string;
+}
+
+export interface InstalledProfile extends Profile {
+  files: ProfileFile[]; // baseline names only
+}
+
+export interface ProfileProblem {
+  scope: 'organization' | 'team' | null; // null: the user root or profiles/ itself
+  reason: 'misnamed' | 'misplaced' | 'not-a-profile-id' | 'dead-link' | 'unlistable';
+  token: string;
+}
+
+export interface ProfileScan {
+  profiles: InstalledProfile[]; // sorted: organization, then team; by id
+  problems: ProfileProblem[];
+  escapes: string[]; // tokens of what leads into the repository (PS-KNR-014)
+}
+
+type Kind = 'absent' | 'file' | 'directory' | 'dead-link' | 'unlistable';
+
+const codeOf = (error: unknown): string => (error as NodeJS.ErrnoException).code ?? '';
+
+/** What is at a path, links followed. */
+function examine(path: string): Kind {
+  try {
+    if (!lstatSync(path, { throwIfNoEntry: false })) return 'absent';
+  } catch (error) {
+    // Below a file there is nothing, not even a link.
+    if (codeOf(error) === 'ENOTDIR') return 'absent';
+    return codeOf(error) === 'ELOOP' ? 'dead-link' : 'unlistable';
+  }
+  try {
+    return statSync(path).isDirectory() ? 'directory' : 'file';
+  } catch (error) {
+    return ['ENOENT', 'ENOTDIR', 'ELOOP'].includes(codeOf(error)) ? 'dead-link' : 'unlistable';
+  }
+}
+
+/** The names in a directory, or `null` when it cannot be listed or its entries examined. */
+function list(dir: string): string[] | null {
+  try {
+    accessSync(dir, constants.X_OK);
+    return readdirSync(dir).sort();
+  } catch {
+    return null;
+  }
+}
+
+/** A Markdown file that a profile directory or its level is read for, whatever its name is worth. */
+const isDocument = (name: string): boolean =>
+  !name.startsWith('.') &&
+  isMarkdown(name) &&
+  !RESERVED_CONTRACT_TYPES.has(parse(name).name.toLowerCase());
+
+/** `<CONTRACT>.md`: the form of `kebab-id` in capitals (section 3.2 rule 4). */
+function isBaselineName(name: string): boolean {
+  const { name: stem, ext } = parse(name);
+  const kind = stem.toLowerCase();
+  return ext === '.md' && stem === kind.toUpperCase() && KEBAB_PATTERN.test(kind);
+}
+
+/**
+ * Of the names a profile directory lists, those of its Markdown files, misnamed ones included.
+ * One linked into the repository stays, whatever it leads to, for its reader to refuse.
+ */
+export function documentNames(dir: string, listed: string[], repo: string | null): string[] {
+  return listed.filter((name) => {
+    const path = join(dir, name);
+    return (
+      isDocument(name) &&
+      (examine(path) !== 'directory' || (repo !== null && leadsInside(repo, path)))
+    );
+  });
+}
+
+/** `scanProfiles`, with the paths behind the escapes, in their order. */
+export function surveyProfiles(
+  user: string,
+  repo: string | null,
+): ProfileScan & { escaped: string[] } {
+  const profiles: InstalledProfile[] = [];
+  const problems: ProfileProblem[] = [];
+  const escapes: string[] = [];
+  const escaped: string[] = [];
+
+  const report = (
+    scope: ProfileProblem['scope'],
+    reason: ProfileProblem['reason'],
+    token: string,
+  ): void => {
+    problems.push({ scope, reason, token });
+  };
+
+  /** Containment comes before reading (PS-KNR-014). */
+  const escapesAt = (path: string, token: string): boolean => {
+    if (repo === null || !leadsInside(repo, path)) return false;
+    escapes.push(token);
+    escaped.push(path);
+    return true;
+  };
+
+  /** The names of a directory that may be absent; a file in its place holds nothing. */
+  const open = (path: string, scope: ProfileProblem['scope'], token: string): string[] => {
+    if (escapesAt(path, token)) return [];
+    const kind = examine(path);
+    if (kind === 'absent' || kind === 'file') return [];
+    const names = kind === 'directory' ? list(path) : null;
+    if (names === null) report(scope, kind === 'directory' ? 'unlistable' : kind, token);
+    return names ?? [];
+  };
+
+  const profile = (scope: Profile['scope'], id: string, dir: string, listed: string[]): void => {
+    const files: ProfileFile[] = [];
+    for (const name of documentNames(dir, listed, repo)) {
+      const { token } = location(scope, id, name);
+      if (isBaselineName(name)) files.push({ token, path: join(dir, name), name });
+      // A team profile is read for the declared types alone (section 3.2 rule 3).
+      else if (scope === 'organization') report(scope, 'misnamed', token);
+    }
+    profiles.push({ scope, id, path: realpathSync.native(dir), files });
+  };
+
+  /** An entry of `profiles/organization/` or `profiles/team/`. */
+  const entry = (scope: Profile['scope'], level: string, name: string): void => {
+    const path = join(level, name);
+    const { token } = location('user', null, `profiles/${scope}/${name}`);
+    if (escapesAt(path, token)) return;
+    const kind = examine(path);
+    // An entry with the name of a Markdown file is never a profile (section 3.2 rule 9).
+    if (isMarkdown(name)) {
+      if (kind !== 'directory' && scope === 'organization' && isDocument(name)) {
+        report(scope, 'misplaced', token);
+      }
+    } else if (kind === 'dead-link' || kind === 'unlistable') {
+      report(scope, kind, token);
+    } else if (kind === 'directory') {
+      if (!hasForm('kebab-id', name)) {
+        report(scope, 'not-a-profile-id', token);
+        return;
+      }
+      const listed = list(path);
+      if (listed === null) report(scope, 'unlistable', token);
+      else profile(scope, name, path, listed);
+    }
+  };
+
+  // Each directory is found in the listing of the one above, so that letter case counts.
+  if (open(user, null, location('user', null, '').token).includes('profiles')) {
+    const root = join(user, 'profiles');
+    const levels = open(root, null, location('user', null, 'profiles').token);
+    for (const scope of ['organization', 'team'] as const) {
+      if (!levels.includes(scope)) continue;
+      const level = join(root, scope);
+      const { token } = location('user', null, `profiles/${scope}`);
+      for (const name of open(level, scope, token)) {
+        if (!name.startsWith('.')) entry(scope, level, name);
+      }
+    }
+  }
+
+  return { profiles, problems, escapes, escaped };
+}
+
+export function scanProfiles(user: string, repo: string | null): ProfileScan {
+  const { profiles, problems, escapes } = surveyProfiles(user, repo);
+  return { profiles, problems, escapes };
+}
