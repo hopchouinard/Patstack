@@ -911,6 +911,24 @@ describe('the repository', () => {
     }
   });
 
+  it('does not take a pushed branch HEAD for the default branch', () => {
+    const forged = (env = {}) => {
+      const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED }, env });
+      git(repo, 'update-ref', 'refs/remotes/origin/HEAD', 'HEAD');
+      return run();
+    };
+    const blocked = forged(UNATTENDED);
+    expect(blocked.stage.status).toBe('blocked');
+    expect(blocked.trusted_revision).toEqual({ basis: 'none', commit: null });
+    expect(codes(blocked)).toEqual(['authority/no-trusted-revision']);
+    expect(evidence(blocked, 'no-trusted-revision').join()).toContain('not a symbolic ref');
+
+    expect(forged().question?.recommended).toBe('use-working-tree');
+
+    const named = stopped(forged({ PATSTACK_BASE_REF: 'refs/remotes/origin/HEAD' }), 'failed');
+    expect(evidence(named, 'schema-invalid').join()).toContain('PATSTACK_BASE_REF');
+  });
+
   it('stops at a branch whose name differs from the default one by letter case', () => {
     const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');

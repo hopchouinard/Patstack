@@ -28,13 +28,17 @@ const ALWAYS = [
   'core.fsmonitor=false',
   '-c',
   'core.hooksPath=/dev/null',
+  // On macOS Git would list two names that differ in how an accent is composed as one.
+  '-c',
+  'core.precomposeunicode=false',
 ];
 const SHOW = ['show', '--no-textconv', '--no-ext-diff', '--no-color', '--no-show-signature'];
 const MAX_OUTPUT = 64 * 1024 * 1024;
 const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/iu; // SHA-1 or SHA-256
 
 // What no name of a ref can hold is refused, a suffix such as `~1` and a range included.
-const FULL_REF = /^refs\/(?!.*(?:\.\.|@\{))[^\p{Cc} ~^:?*[\\]+$/u;
+const FULL_REF = /^refs\/(?!.*(?:\.\.|@\{))[^\p{Cc} ~^:?*[\\]+$/su;
+const ORIGIN_HEAD = 'refs/remotes/origin/HEAD';
 
 /** Whether a value can mean one thing only: `HEAD`, a full object id or the full name of a ref. */
 export const isFullRevision = (value: string): boolean =>
@@ -197,7 +201,11 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
         // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
         // instead. The listing has the exact name.
         if (!ref.startsWith('refs/') || !refs.includes(ref)) return null;
-        refuseLookalikes([ref, target(ref)], refs);
+        const leadsTo = target(ref);
+        // Git makes origin/HEAD a symbolic ref to the default branch. One that is not came from
+        // a pushed branch called HEAD, and says nothing about the default branch.
+        if (ref === ORIGIN_HEAD && leadsTo === ref) return null;
+        refuseLookalikes([ref, leadsTo], refs);
       }
       const commit = verify(`${ref}^{commit}`);
       if (commit !== null) {
@@ -243,7 +251,7 @@ export function trustedRevision(repo: Repository, baseRef: string | null): Trust
     baseRef !== null
       ? (['base-ref', baseRef] as const)
       : repo.hasRemote()
-        ? (['origin-head', 'refs/remotes/origin/HEAD'] as const)
+        ? (['origin-head', ORIGIN_HEAD] as const)
         : (['head', 'HEAD'] as const);
   const commit = repo.resolve(ref);
   return commit === null ? { basis: 'none', commit } : { basis, commit };

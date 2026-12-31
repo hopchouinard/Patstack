@@ -150,7 +150,18 @@ describe('readRunContext', () => {
 
   it('stops at any other base revision, without asking about it or repeating it', () => {
     const id = 'a1'.repeat(20);
-    const suffixes = ['~1', '^', '^{commit}', '@{1}', ':path', '..HEAD', ' ', '\n'];
+    const suffixes = [
+      '~1',
+      '^',
+      '^{commit}',
+      '@{1}',
+      ':path',
+      '..HEAD',
+      '\u2028..HEAD',
+      '\u2029@{1}',
+      ' ',
+      '\n',
+    ];
     const values = [
       ...['', 'main', 'origin/main', 'head', 'FETCH_HEAD', '@', '--all', '^HEAD', ' HEAD'],
       ...[id.slice(1), `${id}0`, 'g'.repeat(40), 'refs', 'refs/', 'Refs/heads/main', 'sk-secret'],

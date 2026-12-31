@@ -289,7 +289,8 @@ const NO_TRUSTED_REVISION: Finding = {
   severity: 'blocking',
   summary: 'The reviewed state of the repository is unknown, and nobody can be asked.',
   evidence: [
-    'the repository has a remote-tracking branch, and refs/remotes/origin/HEAD does not resolve',
+    'the repository has a remote-tracking branch, and refs/remotes/origin/HEAD does not resolve ' +
+      'or is not a symbolic ref',
     'set PATSTACK_BASE_REF to the revision that holds the reviewed contracts, by its full name, ' +
       'for example refs/remotes/origin/main',
   ],

@@ -222,9 +222,11 @@ Everything else comes from the [`PATSTACK_*` variables](../core/KNOWLEDGE-RESOLU
 
 **A pushed branch can pass for the default one.** Where the file system ignores letter case, as on most Macs, Git can read a pushed branch `Main` when it is asked for `main`. The tool stops with `git-failed`, on every system, when it sees two such refs. It cannot always see them. When `origin/main` is a file of its own under `.git/refs`, fetching `Main` overwrites that file, and Git then lists `main` alone, with the commit of `Main`. A later fetch prints an error and puts the right commit back, and the one after that can overwrite it again.
 
-On any system, a clone that has no `refs/remotes/origin/HEAD` gets one from a pushed branch that is called `HEAD`, and the tool takes it for the default branch.
-
 Two things help: block such branch names on the server (on GitHub, with a ruleset), or set `PATSTACK_BASE_REF` to a full commit id that you got from somewhere other than this clone.
+
+In a clone that has no `refs/remotes/origin/HEAD`, fetching a pushed branch called `HEAD` creates one. The tool does not trust it, because only a symbolic ref names the default branch. An unattended run is then `blocked`, and `PATSTACK_BASE_REF=refs/remotes/origin/HEAD` does not resolve. Run `git remote set-head origin <default branch>`, or give `PATSTACK_BASE_REF` the full name of that branch.
+
+A name with accents has to be given exactly as it is stored: the same letters composed in another way do not resolve. `git -c core.precomposeunicode=false for-each-ref` lists the stored names.
 
 The tool writes nothing and never uses the network. Of Git it runs only `rev-parse`, `show` and `config user.name`, without any program that the repository configures.
 
@@ -294,7 +296,7 @@ When a skill behaves differently on two machines, run the same command on both, 
 patstack discover --skill <dir> --evaluation-date YYYY-MM-DD > here.json
 ```
 
-Copy one file across and compare them with `diff here.json there.json`. The `sources` show which installed profiles or contracts differ in version, status or validity. Equal `sources` do not mean equal inputs: `SKILL.md` is not among them, and a text changed without a new version does not show. Every organization baseline is listed with its version. Team baselines and the operator's own contracts are listed only for the contract types that the skill declares, because discovery reads no others.
+Copy one file across and compare them with `diff here.json there.json`. The `sources` show which installed profiles or contracts differ in version, status or validity. Equal `sources` do not mean equal inputs: `SKILL.md` is not among them, and a text changed without a new version does not show. Every organization baseline is listed with its version. Team baselines and the operator's own contracts are listed only for the contract types that the skill declares, because discovery reads no others. In texts, which unassigned and invisible characters are written as `\u{...}` depends on the Unicode version of Node, so use the same version of Node on both machines.
 
 ### Installing it for agents
 

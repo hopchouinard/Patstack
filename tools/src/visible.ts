@@ -9,10 +9,10 @@
 //   and the variation selectors.
 // - The rest shows blank and has no property that says so: two Gondi viramas, the Khitan
 //   filler, the braille blank, the object replacement character, the blanks of Egyptian
-//   hieroglyphs and the null notehead.
+//   hieroglyphs, the null notehead, the two spaces of SignWriting and the Kawi space filler.
 // Spaces (\p{Zs}) stay: one is seen, and a run is made one.
 const UNPRINTABLE =
-  /[\\\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u{11d45}\u{11d97}\u{16fe4}\u2800\ufffc\u{13441}\u{13442}\u{1d159}]/gu;
+  /[\\\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u{11d45}\u{11d97}\u{16fe4}\u2800\ufffc\u{13441}\u{13442}\u{1d159}\u{1da7f}\u{1da80}\u{11f48}]/gu;
 
 // An escape that `visible` wrote, or one character.
 const UNIT = /\\(?:\\|u\{[0-9a-f]+\})|[^]/gu;

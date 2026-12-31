@@ -11,7 +11,7 @@ import { delimiter, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { openRepository, trustedRevision } from '../src/git.ts';
-import { git, link, packedRef, repository, toolError, tree } from './tree.ts';
+import { git, link, packedRef, repository, toolError, tree, write } from './tree.ts';
 
 /** The environment of a run, without the configuration of whoever runs the tests. */
 function environment(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
@@ -321,7 +321,8 @@ describe('a repository', () => {
     repo.resolve('refs/heads/main');
 
     const common =
-      '--no-pager --no-optional-locks -c core.fsmonitor=false -c core.hooksPath=/dev/null';
+      '--no-pager --no-optional-locks -c core.fsmonitor=false -c core.hooksPath=/dev/null ' +
+      '-c core.precomposeunicode=false';
     const show = 'show --no-textconv --no-ext-diff --no-color --no-show-signature';
     const commit = head(root);
     const calls = [
@@ -390,6 +391,24 @@ describe('trustedRevision', () => {
     git(root, 'remote', 'set-head', 'origin', '--delete');
 
     expect(trustedRevision(open(root), null)).toEqual({ basis: 'none', commit: null });
+  });
+
+  it('has none when origin/HEAD is a branch that somebody pushed', () => {
+    const source = repository();
+    const root = repository();
+    // What a fetch leaves in a clone that did not know the default branch.
+    git(source, 'update-ref', 'refs/heads/HEAD', 'refs/heads/main');
+    git(root, 'fetch', '--quiet', source, '+refs/heads/*:refs/remotes/origin/*');
+    expect(git(root, 'rev-parse', 'refs/remotes/origin/HEAD').trim()).toBe(head(source));
+
+    const none = { basis: 'none', commit: null };
+    expect(trustedRevision(open(root), null)).toEqual(none);
+    expect(trustedRevision(open(root), 'refs/remotes/origin/HEAD')).toEqual(none);
+    expect(trustedRevision(open(root), 'refs/remotes/origin/main').commit).toBe(head(source));
+
+    git(root, 'remote', 'add', 'origin', source);
+    git(root, 'remote', 'set-head', 'origin', 'main');
+    expect(trustedRevision(open(root), null).basis).toBe('origin-head');
   });
 
   /** A clone with a tag whose name is that of origin/HEAD, on the local commit. */
@@ -482,6 +501,40 @@ describe('trustedRevision', () => {
       expect(toolError(() => open(root).resolve(name)).code).toBe('git-failed');
     }
     expect(open(root).resolve('refs/heads/main')).toBe(head(root));
+  });
+
+  const COMPOSED = 'refs/remotes/origin/\u00e9t\u00e9';
+  const DECOMPOSED = COMPOSED.normalize('NFD');
+
+  // Only there does Git rewrite the names of the files it lists.
+  it.runIf(process.platform === 'darwin')(
+    'stops at a loose ref whose accents are composed in another way',
+    () => {
+      const { root, upstream, local } = cloned();
+      packedRef(root, COMPOSED, upstream);
+      write(root, { [`.git/${DECOMPOSED}`]: `${local}\n` });
+
+      for (const name of [COMPOSED, DECOMPOSED]) {
+        expect(toolError(() => open(root).resolve(name)).code).toBe('git-failed');
+      }
+    },
+  );
+
+  it('takes a ref with accents by its exact name', () => {
+    for (const [name, other] of [
+      [COMPOSED, DECOMPOSED],
+      [DECOMPOSED, COMPOSED],
+    ] as const) {
+      const { root, local } = cloned();
+      packedRef(root, name, local);
+      expect(open(root).resolve(name)).toBe(local);
+      expect(open(root).resolve(other)).toBeNull();
+
+      const loose = cloned();
+      write(loose.root, { [`.git/${name}`]: `${loose.local}\n` });
+      expect(open(loose.root).resolve(name)).toBe(loose.local);
+      expect(open(loose.root).resolve(other)).toBeNull();
+    }
   });
 
   it('takes a commit id for that commit, whatever refs have its name', () => {
