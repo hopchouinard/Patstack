@@ -2,9 +2,9 @@
 // (core/KNOWLEDGE-RESOLUTION.md section 6.3). The working tree may be the change under review, so
 // what is missed here is content that is trusted without anyone seeing it.
 
-import { isMapping, type Mapping } from './checks/data.ts';
+import { isMap, isScalar, isSeq, parseDocument, type Scalar } from 'yaml';
 import type { Loaded } from './loading.ts';
-import { readYaml } from './yaml.ts';
+import { YAML_OPTIONS } from './yaml.ts';
 
 export interface Difference {
   path: string;
@@ -31,7 +31,7 @@ function difference(
   detail: string = change,
 ): Difference {
   const path = loaded.place.token;
-  return { path, element, name, change, text: `${path}: ${detail}` };
+  return { path, element, name, change, text: visible(`${path}: ${detail}`) };
 }
 
 function wholeDocument(version: Version, change: 'added' | 'removed'): Difference {
@@ -48,18 +48,50 @@ const normalized = (bytes: Uint8Array): string =>
 const sameText = (a: Uint8Array | null, b: Uint8Array | null): boolean =>
   a !== null && b !== null && normalized(a) === normalized(b);
 
-/** JSON deep equality. `isDeepStrictEqual` would tell -0 from 0. */
-function equal(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
-    return a === b; // no NaN: it is not a JSON value, and makes a document invalid
+/** The exact value of a number in plain decimal; any other form stands for itself. */
+function exact(source: string): string {
+  const parts = /^([-+]?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/.exec(source);
+  if (!parts) return `as written ${source}`; // hexadecimal or octal
+  const [, sign, whole = '', fraction = '', exponent = '0'] = parts;
+  const digits = (whole + fraction).replace(/^0+/, '');
+  const significant = digits.replace(/0+$/, '');
+  if (significant === '') return '0';
+  const power = BigInt(exponent) + BigInt(digits.length - significant.length - fraction.length);
+  return `${sign === '-' ? '-' : ''}${significant}e${String(power)}`;
+}
+
+/**
+ * A YAML value of a valid document as one string, the same for two values that are deeply equal
+ * as JSON. Numbers are written from their source text, which a double would round.
+ */
+function canonical(node: unknown): string {
+  if (isMap(node)) {
+    const pairs = node.items.map(({ key, value }) => `${canonical(key)}:${canonical(value)}`);
+    return `{${pairs.sort().join(',')}}`;
   }
-  const keys = Object.keys(a);
-  return (
-    Array.isArray(a) === Array.isArray(b) &&
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && equal((a as Mapping)[key], (b as Mapping)[key]))
+  if (isSeq(node)) return `[${node.items.map(canonical).join(',')}]`;
+  const value = isScalar(node) ? node.value : null;
+  if (typeof value === 'number') return exact((node as Scalar).source ?? String(value));
+  return JSON.stringify(value);
+}
+
+/** The entries of a YAML mapping, by key. */
+function entries(text: string): Map<string, string> {
+  const { contents } = parseDocument(text, YAML_OPTIONS);
+  const pairs = isMap(contents) ? contents.items : [];
+  return new Map(
+    pairs.map(({ key, value }) => [String(isScalar(key) ? key.value : key), canonical(value)]),
   );
 }
+
+// What `text` must not hold as it is: it would break, hide or reorder the line on a screen. The
+// backslash is escaped too, so that no name can spell an escape.
+const UNPRINTABLE = /[\\\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+
+const visible = (line: string): string =>
+  line.replace(UNPRINTABLE, (char) =>
+    char === '\\' ? '\\\\' : `\\u{${(char.codePointAt(0) ?? 0).toString(16)}}`,
+  );
 
 // The byte order of UTF-8 is the order of the code points.
 const byCodePoint = (a: string, b: string): number =>
@@ -67,38 +99,57 @@ const byCodePoint = (a: string, b: string): number =>
 
 /** What differs between two maps, by name in code-point order. */
 function compareMaps(
-  trusted: Map<string, unknown>,
-  working: Map<string, unknown>,
+  trusted: Map<string, string>,
+  working: Map<string, string>,
 ): [string, Difference['change']][] {
   const names = [...new Set([...trusted.keys(), ...working.keys()])].sort(byCodePoint);
   return names.flatMap((name): [string, Difference['change']][] => {
     if (!trusted.has(name)) return [[name, 'added']];
     if (!working.has(name)) return [[name, 'removed']];
-    return equal(trusted.get(name), working.get(name)) ? [] : [[name, 'changed']];
+    return trusted.get(name) === working.get(name) ? [] : [[name, 'changed']];
   });
 }
 
-/** The rules and decision records of a valid document, by item id. */
-function items({ parsed }: Loaded): Map<string, unknown> {
-  const rules = (parsed?.rules ?? []).map(({ id, keyword, text }): [string, unknown] => [
-    id,
-    { keyword, text },
-  ]);
-  const records = (parsed?.records ?? []).map(({ text, line }): [string, unknown] => {
-    const { data } = readYaml(text, line);
-    return [isMapping(data) ? String(data['id']) : '', { record: data }];
-  });
-  return new Map([...rules, ...records]);
+interface Item {
+  id: string;
+  line: number; // its first line, that of the fence for a record
+  value: string;
 }
+
+/** The rules and decision records of a valid document. */
+function items({ parsed }: Loaded): Item[] {
+  const rules = (parsed?.rules ?? []).map(({ id, keyword, text, line }) => ({
+    id,
+    line,
+    value: JSON.stringify([keyword, text]),
+  }));
+  const records = (parsed?.records ?? []).map(({ text, line }) => {
+    const { contents } = parseDocument(text, YAML_OPTIONS);
+    const id = isMap(contents) ? String(contents.get('id')) : '';
+    return { id, line: line - 1, value: canonical(contents) };
+  });
+  return [...rules, ...records];
+}
+
+const byId = (found: Item[]): Map<string, string> =>
+  new Map(found.map(({ id, value }) => [id, value]));
+
+/** A line of text, or the ids of the items that stand together between two of them. */
+type Part = string | string[];
 
 /**
  * The lines that are neither blank nor part of an item, by `##` heading; `null` is the preamble,
- * which no heading can be mistaken for.
+ * which no heading can be mistaken for. Among them stand the items of `shared`, each run of them
+ * as a sorted list, so that one that moves across a line shows and a reordered run does not.
  */
-function sections({ parsed }: Loaded): Map<string | null, string[]> {
-  let section: string[] = [];
-  const found = new Map<string | null, string[]>([[null, section]]);
-  if (!parsed?.body) return found;
+function sections(
+  { parsed }: Loaded,
+  found: Item[],
+  shared: Set<string>,
+): Map<string | null, Part[]> {
+  let section: Part[] = [];
+  const all = new Map<string | null, Part[]>([[null, section]]);
+  if (!parsed?.body) return all;
   const { text, line: first } = parsed.body;
   const headings = new Map(
     parsed.headings.filter(({ level }) => level === 2).map(({ line, text }) => [line, text]),
@@ -108,28 +159,38 @@ function sections({ parsed }: Loaded): Map<string | null, string[]> {
       Array.from({ length: last - first + 1 }, (_, index) => first + index),
     ),
   );
+  const starts = new Map(found.map(({ id, line }) => [line, id]));
+  let run: string[] | null = null;
   for (const [index, line] of text.split('\n').entries()) {
-    const heading = headings.get(first + index);
+    const number = first + index;
+    const heading = headings.get(number);
+    const id = starts.get(number);
     if (heading !== undefined) {
-      section = found.get(heading) ?? [];
-      found.set(heading, section);
-    } else if (!inItems.has(first + index) && !/^[ \t]*$/.test(line)) {
+      section = all.get(heading) ?? [];
+      all.set(heading, section);
+      run = null;
+    } else if (id !== undefined && shared.has(id)) {
+      if (!run) section.push((run = []));
+      run.push(id);
+      run.sort(byCodePoint);
+    } else if (!inItems.has(number) && !/^[ \t]*$/.test(line)) {
       section.push(line);
+      run = null;
     }
   }
-  return found;
+  return all;
 }
 
 /** The headings under which the section text differs, in code-point order. */
-function changedSections(trusted: Loaded, working: Loaded): string[] {
-  const [before, after] = [sections(trusted), sections(working)];
+function changedSections(before: Map<string | null, Part[]>, after: typeof before): string[] {
   const changed = [...new Set([...before.keys(), ...after.keys()])]
-    .filter((heading) => !equal(before.get(heading), after.get(heading)))
+    .filter((heading) => JSON.stringify(before.get(heading)) !== JSON.stringify(after.get(heading)))
     .map((heading) => heading ?? PREAMBLE);
   return [...new Set(changed)].sort(byCodePoint);
 }
 
-const frontMatter = ({ data }: Loaded): Map<string, unknown> => new Map(Object.entries(data));
+const frontMatter = ({ parsed }: Loaded): Map<string, string> =>
+  entries(parsed?.frontMatter?.text ?? '');
 
 /** What differs between the two versions of one path; `null` where there is none. */
 export function compareVersions(trusted: Version | null, working: Version | null): Difference[] {
@@ -143,15 +204,19 @@ export function compareVersions(trusted: Version | null, working: Version | null
   }
   const found = (element: Element, name: string, change: Difference['change'], detail: string) =>
     difference(working, element, name, change, detail);
+  const [before, after] = [items(trusted.loaded), items(working.loaded)];
+  const [beforeById, afterById] = [byId(before), byId(after)];
+  const shared = new Set([...beforeById.keys()].filter((id) => afterById.has(id)));
   return [
     ...compareMaps(frontMatter(trusted.loaded), frontMatter(working.loaded)).map(([key, change]) =>
       found('front-matter', key, change, `front matter ${key} ${change}`),
     ),
-    ...compareMaps(items(trusted.loaded), items(working.loaded)).map(([id, change]) =>
+    ...compareMaps(beforeById, afterById).map(([id, change]) =>
       found('item', id, change, `${id} ${change}`),
     ),
-    ...changedSections(trusted.loaded, working.loaded).map((heading) =>
-      found('section', heading, 'changed', `section text changed: ${heading}`),
-    ),
+    ...changedSections(
+      sections(trusted.loaded, before, shared),
+      sections(working.loaded, after, shared),
+    ).map((heading) => found('section', heading, 'changed', `section text changed: ${heading}`)),
   ];
 }

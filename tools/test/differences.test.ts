@@ -207,7 +207,12 @@ describe('differences between two versions', () => {
     expect(lines(rules, contract('', decision('REV-001', 'x-a: 2')))).toEqual([
       'repo:REVIEW.md: REV-001 changed',
     ]);
-    expect(lines(rules, contract(RULE))).toEqual(['repo:REVIEW.md: REV-001 changed']);
+    // It also moves from "## Decisions" to "## Rules".
+    expect(lines(rules, contract(RULE))).toEqual(
+      ['REV-001 changed', 'section text changed: Decisions', 'section text changed: Rules'].map(
+        (line) => `repo:REVIEW.md: ${line}`,
+      ),
+    );
   });
 
   it('names text before the first heading (preamble)', () => {
@@ -227,6 +232,120 @@ describe('differences between two versions', () => {
     expect(lines(source(''), source('## (preamble)'))).toEqual([
       'repo:REVIEW.md: section text changed: (preamble)',
     ]);
+  });
+
+  it.each([
+    ['a newline', '"x-a added\\nrepo:REVIEW.md: b"', 'x-a added\\u{a}repo:REVIEW.md: b'],
+    ['a terminal escape', '"x-\\e[2K\\r"', 'x-\\u{1b}[2K\\u{d}'],
+  ])('writes %s in a key visibly', (_, key, written) => {
+    const [found] = compare(source(''), source('', [...FRONT, `${key}: 1`]));
+    expect(found?.text).toBe(`repo:REVIEW.md: front matter ${written} added`);
+    expect(found?.name).toBe(JSON.parse(key.replace('\\e', '\\u001b')));
+  });
+
+  it.each([
+    ['ESC', 'a\u001b[2Jb', 'a\\u{1b}[2Jb'],
+    ['U+2028', 'a\u2028b', 'a\\u{2028}b'],
+    ['a bidirectional override', 'a\u202Eb', 'a\\u{202e}b'],
+    ['a literal backslash', 'a\\u{a}', 'a\\\\u{a}'],
+  ])('writes a heading with %s visibly', (_, heading, written) => {
+    const [found] = compare(source(''), source(`## ${heading}`));
+    expect(found?.name).toBe(heading);
+    expect(found?.text).toBe(`repo:REVIEW.md: section text changed: ${written}`);
+  });
+
+  const front = (value: string) => source('', [...FRONT, `x-a: ${value}`]);
+  const valued = (value: string) =>
+    contract('', decision('REV-001').replace('value: v', `value: ${value}`));
+
+  it.each([
+    ['9007199254740992', '9007199254740993'],
+    ['0.1', '0.10000000000000000999'],
+    ['{b: [1, {c: 9007199254740992}]}', '{b: [1, {c: 9007199254740993}]}'],
+    ['[[0.1]]', '[[0.10000000000000000999]]'],
+    ['1e-400', '0'],
+    ['0x10', '16'],
+  ])('tells the number %s from %s', (before, after) => {
+    expect(lines(front(before), front(after))).toEqual([
+      'repo:REVIEW.md: front matter x-a changed',
+    ]);
+    expect(lines(valued(before), valued(after))).toEqual(['repo:REVIEW.md: REV-001 changed']);
+  });
+
+  it.each([
+    ['1', '1.0'],
+    ['1', '1e0'],
+    ['1', '+10E-1'],
+    ['100', '1e+2'],
+    ['.5', '0.50'],
+    ['-2.', '-2'],
+    ['0', '-0.0e5'],
+    ['0x10', '0x10'],
+  ])('takes the number %s for %s', (before, after) => {
+    expect(version(valued(after)).loaded.failure).toBeNull();
+    expect(lines(front(`[${before}]`), front(`[${after}]`))).toEqual([]);
+    expect(lines(valued(before), `${valued(after)}\n`)).toEqual([]);
+  });
+
+  const rule = (id: string) => `- [${id}] MUST: x.`;
+  const moved = ['repo:REVIEW.md: section text changed: Rules'];
+
+  it('sees a rule that moves under another heading', () => {
+    const under = (first: string[], second: string[]) =>
+      source(['### Everywhere', ...first, '### Only for legacy/', ...second].join('\n'));
+    const [one, two, three] = ['REV-001', 'REV-002', 'REV-003'].map(rule) as [
+      string,
+      string,
+      string,
+    ];
+    expect(lines(under([one, two], [three]), under([one], [two, three]))).toEqual(moved);
+  });
+
+  it('sees a sentence that moves across a rule', () => {
+    const note = 'The rules below apply to legacy/ only.';
+    const [one, two] = [rule('REV-001'), rule('REV-002')];
+    expect(
+      lines(source([one, '', note, '', two].join('\n')), source([note, '', one, two].join('\n'))),
+    ).toEqual(moved);
+  });
+
+  it('sees a record that moves across a paragraph or to another section', () => {
+    const body = (...parts: string[]) => source(['## Notes', ...parts].join('\n'));
+    const block = decision('REV-001');
+    expect(lines(body(block, 'Text.'), body('Text.', block))).toEqual([
+      'repo:REVIEW.md: section text changed: Notes',
+    ]);
+    expect(lines(body('## More', block), body(block, '## More'))).toEqual(
+      ['More', 'Notes'].map((name) => `repo:REVIEW.md: section text changed: ${name}`),
+    );
+  });
+
+  it('ignores the order of adjacent items', () => {
+    const [one, two] = [rule('REV-001'), rule('REV-002')];
+    expect(lines(source(`${one}\n${two}`), source(`${two}\n\n${one}`))).toEqual([]);
+  });
+
+  it('lists only the item that is added to or removed from a run', () => {
+    const [one, two, three] = ['REV-001', 'REV-002', 'REV-003'].map(rule) as [
+      string,
+      string,
+      string,
+    ];
+    const short = source(`Text.\n\n${one}\n${three}`);
+    const long = source(`Text.\n\n${one}\n${two}\n${three}`);
+    expect(lines(short, long)).toEqual(['repo:REVIEW.md: REV-002 added']);
+    expect(lines(long, short)).toEqual(['repo:REVIEW.md: REV-002 removed']);
+    // A run of its own, between lines of text.
+    expect(lines(source('a\nb'), source(`a\n\n${one}\n\nb`))).toEqual([
+      'repo:REVIEW.md: REV-001 added',
+    ]);
+  });
+
+  it('cannot take a line of text for a run of items', () => {
+    const one = rule('REV-001');
+    for (const line of ['REV-001', '["REV-001"]']) {
+      expect(lines(source(`a\n${one}`), source(`${one}\n\na\n\n${line}`))).toEqual(moved);
+    }
   });
 
   it('orders them', () => {

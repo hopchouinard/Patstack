@@ -41,6 +41,17 @@ export function readJsonFile(bytes: Uint8Array): YamlResult {
   return readYaml(text);
 }
 
+/** How YAML is parsed, for who needs the nodes: a number there still has its source text. */
+export const YAML_OPTIONS = {
+  // No `stringKeys`: it would silently turn the key `1` into "1".
+  version: '1.2',
+  schema: 'core',
+  uniqueKeys: true,
+  merge: false,
+  logLevel: 'error',
+  prettyErrors: false,
+} satisfies Parameters<typeof parseDocument>[1];
+
 /**
  * Reads the Pat Stack YAML subset (core/README.md). `firstLine` is the file line of the text's
  * first line. `data` is the best available reading even when there are violations, or `null`.
@@ -48,15 +59,7 @@ export function readJsonFile(bytes: Uint8Array): YamlResult {
 export function readYaml(text: string, firstLine = 1): YamlResult {
   const lineCounter = new LineCounter();
   // No `stringKeys`: it would silently turn the key `1` into "1".
-  const doc = parseDocument(text, {
-    version: '1.2',
-    schema: 'core',
-    uniqueKeys: true,
-    merge: false,
-    lineCounter,
-    logLevel: 'error',
-    prettyErrors: false,
-  });
+  const doc = parseDocument(text, { ...YAML_OPTIONS, lineCounter });
 
   const violations: Violation[] = [];
   const report = (assertion: string, message: string, offset = 0): void => {
