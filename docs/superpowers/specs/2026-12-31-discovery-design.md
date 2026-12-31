@@ -53,7 +53,7 @@ The maintainer chose the first, because agents, people and CI all need the answe
 
 Today an agent cannot run any tool in `discover`. A tool the operator supplies needs an approval (PS-EXE-005), and approvals can only be asked in `persist`, `execute` and `validate` (PS-SKL-006). ADR-0026 adds one exception, as a new requirement in EXECUTION-PRINCIPLES section 5. **Proposed wording:**
 
-> **PS-EXE-014** [trace] In `discover`, the agent MUST run the installed discovery tool without an approval question when, and only when, all of these hold: its path is `<user root>/bin/patstack`; the user root passed the containment check (PS-KNR-014), and the tool's path after symlink resolution, and every symbolic link followed in resolving it, lie outside the repository root; and the argv is exactly that path, `discover`, `--skill`, the root of the running skill's package, `--evaluation-date` and the evaluation date. The agent MUST use the result of a run that exits `0` or `1`. When the tool is absent, does not meet these conditions or exits otherwise, the agent MUST perform discovery by the procedure of the core instruction block and record in the evidence that no tool was used.
+> **PS-EXE-050** [trace] In `discover`, the agent MUST run the installed discovery tool without an approval question when, and only when, all of these hold: its path is `<user root>/bin/patstack`; the user root passed the containment check (PS-KNR-014), and the tool's path after symlink resolution, and every symbolic link followed in resolving it, lie outside the repository root; and the argv is exactly that path, `discover`, `--skill`, the root of the running skill's package, `--evaluation-date` and the evaluation date. The agent MUST use the result of a run that exits `0` or `1`. When the tool is absent, does not meet these conditions or exits otherwise, the agent MUST perform discovery by the procedure of the core instruction block and record in the evidence that no tool was used.
 
 Why these conditions:
 
@@ -128,7 +128,7 @@ JSON on standard output, always. The example is an interactive run where the wor
 - **`stage`, `sources` and `findings` use the run report's shapes**, so an agent copies them. Finding ids run from `F-001`, and the agent numbers its own after them.
 - **`mode` and `question`.** Exactly one is `null`. In an interactive run with differences, the mode can depend on the operator's answer, so each option carries its own mode and the findings that apply only to it. The agent asks, then takes that option. In every other run `mode` is set, including when the stage is `blocked` or `failed` (SKILL-CONTRACT section 4.1).
 - **`null` means "not determined"**, never "none". When the run stops early, `run_context`, `trusted_revision`, `absent_contracts` and `differences` are `null` unless their step was completed. An empty list means that the command looked and found nothing.
-- **Without a valid manifest, `mode` is `raw-bootstrap`.** Nobody then knows whether the skill has a primary contract, and SKILL-CONTRACT section 4.1 counts what was not read as absent.
+- **`mode` after an early stop** comes from the skill's manifest and what was read so far, as RUN-REPORT section 3 says. When the run context or containment stops the run, the manifest is still read for this, but not listed in `sources`. Without a valid manifest nobody knows whether the skill has a primary contract, and `mode` is `raw-bootstrap`.
 - **`differences`** holds all of them, in the order of KNOWLEDGE-RESOLUTION section 6.3. The caller applies the 20-line limit when it shows them.
 - **`absent_contracts`** lists declared consumed types found at no scope root. The `contract-missing` finding itself belongs to `validate` (PS-DRF-009), so it is not reported here.
 - **`trusted_revision.basis`** is `base-ref`, `origin-head`, `head`, `working-tree` or `none`; `commit` is `null` for the last two.
@@ -159,7 +159,7 @@ Only `rev-parse`, `show <rev>:<path>` and `config user.name` run (PS-EXE-012).
 - Pagers, hooks, file-system monitors and text conversion are off, lazy fetching of missing objects is disabled, and inherited `GIT_*` variables are removed. A `git` executable inside the repository is refused.
 - `PATSTACK_BASE_REF` is passed so that a value starting with `-` cannot become an option.
 - **Only a directory with no `.git` in it or above it has no version control.** When `.git` exists and `git` fails, for example over the ownership of the directory, the command stops with exit code 2. Treating that as "no version control" would trust the working tree.
-- A file missing at a revision and a failed read are told apart: the first is a fact, the second is exit code 2.
+- A file missing at a revision and a failed read are told apart: the first is a fact, the second is exit code 2. `rev-parse` cannot tell them apart in a partial clone, so the tool lists the root of the revision with `show <rev>:`, which fails when the objects are not there.
 
 ### Cases the core text leaves open
 
