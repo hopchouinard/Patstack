@@ -23,13 +23,19 @@ export interface ResolvedRoots {
 }
 
 export interface Location {
-  scope: 'repository' | 'user' | 'organization' | 'team';
-  profile: string | null;
+  scope: 'repository' | 'user' | 'organization' | 'team' | 'skill';
+  profile: string | null; // the skill id in the scope "skill"
   relative: string; // the path within the scope, with "/" separators
   token: string;
 }
 
-const TOKEN_ROOTS = { repository: 'repo', user: 'user', organization: 'org', team: 'team' };
+const TOKEN_ROOTS = {
+  repository: 'repo',
+  user: 'user',
+  organization: 'org',
+  team: 'team',
+  skill: 'skill',
+};
 
 export function location(scope: Location['scope'], profile: string | null, path: string): Location {
   const root = profile === null ? TOKEN_ROOTS[scope] : `${TOKEN_ROOTS[scope]}/${profile}`;

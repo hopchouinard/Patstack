@@ -226,6 +226,8 @@ function checkPlace(
       found.push(violation('filename', null, `the file of "${contract}" is named ${expected}`));
     }
   }
+  // A reference standard sits wherever its skill package declares it.
+  if (kind === 'baseline' && scope === 'skill') return found;
   const scopes = kind === 'contract' ? ['repository', 'user'] : ['organization', 'team'];
   if (!scopes.includes(scope) || relative.includes('/')) {
     const where = kind === 'contract' ? 'the repository or user root' : 'a profile directory';
