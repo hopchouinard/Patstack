@@ -4,6 +4,7 @@
 
 import { isMap, isScalar, isSeq, parseDocument, type Scalar } from 'yaml';
 import type { Loaded } from './loading.ts';
+import { visible } from './visible.ts';
 import { YAML_OPTIONS } from './yaml.ts';
 
 export interface Difference {
@@ -86,15 +87,6 @@ function entries(text: string): Map<string, string> {
     pairs.map(({ key, value }) => [String(isScalar(key) ? key.value : key), canonical(value)]),
   );
 }
-
-// What `text` must not hold as it is: it would break, hide or reorder the line on a screen. The
-// backslash is escaped too, so that no name can spell an escape.
-const UNPRINTABLE = /[\\\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu;
-
-const visible = (line: string): string =>
-  line.replace(UNPRINTABLE, (char) =>
-    char === '\\' ? '\\\\' : `\\u{${(char.codePointAt(0) ?? 0).toString(16)}}`,
-  );
 
 // The byte order of UTF-8 is the order of the code points.
 const byCodePoint = (a: string, b: string): number =>

@@ -31,7 +31,16 @@ const ALWAYS = [
 ];
 const SHOW = ['show', '--no-textconv', '--no-ext-diff', '--no-color', '--no-show-signature'];
 const MAX_OUTPUT = 64 * 1024 * 1024;
-const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u; // SHA-1 or SHA-256
+const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/iu; // SHA-1 or SHA-256
+
+/** The full names of the refs that Git can take a short name for, by its own rules. */
+const fullNames = (name: string): string[] => [
+  `refs/${name}`,
+  `refs/tags/${name}`,
+  `refs/heads/${name}`,
+  `refs/remotes/${name}`,
+  `refs/remotes/${name}/HEAD`,
+];
 
 /** The nearest directory at or above `dir` that holds version-control metadata. */
 function holder(dir: string): string | null {
@@ -97,6 +106,8 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     GIT_NO_LAZY_FETCH: '1',
     // Older Git does not know that variable: no transport may be used either.
     GIT_ALLOW_PROTOCOL: '',
+    // A ref under refs/replace would have Git show another commit or file than the one asked for.
+    GIT_NO_REPLACE_OBJECTS: '1',
   };
 
   /** The output of a read, or `null` for the exit status that is an answer: "no". */
@@ -138,12 +149,23 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     versioned: true,
 
     resolve(ref) {
-      // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
-      // instead. The listing has the exact name; a suffix such as `~1` is no part of it.
-      if (ref.startsWith('refs/')) {
-        const [name = ''] = ref.split(/[~^:]|@\{/u);
-        const refs = read(['rev-parse', '--symbolic', '--all']);
-        if (!refs?.toString().split('\n').includes(name)) return null;
+      // A suffix such as `~1` is no part of the name.
+      const [name = ''] = ref.split(/[~^:]|@\{/u);
+      // Git takes these two for what they say, whatever refs have their name.
+      if (name !== 'HEAD' && !OBJECT_ID.test(name)) {
+        const refs = read(['rev-parse', '--symbolic', '--all'])?.toString().split('\n') ?? [];
+        if (ref.startsWith('refs/')) {
+          // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
+          // instead. The listing has the exact name.
+          if (!refs.includes(name)) return null;
+        } else if (fullNames(name).filter((full) => refs.includes(full)).length > 1) {
+          // Git would only warn, and take a tag that anyone may have pushed over a branch. The
+          // value stays unsaid: it may be a secret in the wrong variable.
+          const message =
+            'the revision asked for is ambiguous: its name stands for more than one ref; ' +
+            'give the full name, such as refs/remotes/origin/main';
+          throw new ToolError('git-failed', message);
+        }
       }
       const commit = verify(`${ref}^{commit}`);
       // `^<ref>` is also an answer of Git, and no commit.

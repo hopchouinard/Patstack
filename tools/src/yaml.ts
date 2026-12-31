@@ -1,4 +1,15 @@
-import { isAlias, isMap, isNode, isScalar, LineCounter, parseDocument, Scalar, visit } from 'yaml';
+import {
+  isAlias,
+  isCollection,
+  isMap,
+  isNode,
+  isScalar,
+  LineCounter,
+  parseDocument,
+  Scalar,
+  visit,
+  type Pair,
+} from 'yaml';
 import type { Violation } from './types.ts';
 
 export interface YamlResult {
@@ -80,6 +91,7 @@ export function readYaml(text: string, firstLine = 1): YamlResult {
     report('yaml-mapping', 'the document must be a mapping', offsetOf(doc.contents));
   }
 
+  const byCollection: Pair[] = []; // the pairs whose key is one
   visit(doc, {
     Node(_, node) {
       if (isAlias(node)) {
@@ -93,7 +105,9 @@ export function readYaml(text: string, firstLine = 1): YamlResult {
         report('yaml-tag', `tags are not allowed (${node.tag})`, offsetOf(node));
       }
     },
-    Pair(_, { key }) {
+    Pair(_, pair) {
+      const { key } = pair;
+      if (isCollection(key)) byCollection.push(pair);
       if (isScalar(key) && key.value === '<<' && key.type === Scalar.PLAIN) {
         report('yaml-merge-key', 'merge keys are not allowed', offsetOf(key));
       } else if (!isScalar(key) || typeof key.value !== 'string') {
@@ -101,6 +115,13 @@ export function readYaml(text: string, firstLine = 1): YamlResult {
       }
     },
   });
+
+  // The library writes a collection out again to make a name of it, over and over for collections
+  // nested as keys: a few hundred would stall it. Such a key gets its source text as its name.
+  for (const pair of byCollection) {
+    const [start, end] = (isNode(pair.key) && pair.key.range) || [0, 0];
+    pair.key = new Scalar(text.slice(start, end));
+  }
 
   let data: unknown;
   try {

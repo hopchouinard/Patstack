@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseDocument } from '../src/grammar.ts';
+import { ATTEMPTED_LABEL, parseDocument } from '../src/grammar.ts';
 import { fixturesDir } from './expectations.ts';
 
 const FRONT = '---\npatstack: contract/0.1\n---\n'; // the body starts on file line 4
@@ -461,6 +461,53 @@ describe('rule lines', () => {
 
   it('keeps reading rules after a "### Sub" heading', () => {
     expect(ids('### Sub\n- [REV-001] MUST: a')).toEqual(['REV-001']);
+  });
+});
+
+it('takes for an attempted label exactly what the pattern of the core does', () => {
+  const core = readFileSync(
+    resolve(import.meta.dirname, '../../core/INFORMATION-CONTRACTS.md'),
+    'utf8',
+  );
+  const pattern = new RegExp(/^ +(\^\(\?:\\\[\[ xX\]\\\].*)$/m.exec(core)?.[1] ?? 'not found');
+  const parts = ['*', '_', ' ', '\t', '[', '[ ] ', ']', '(', ':', 'x', 'MUST'];
+  let texts = [''];
+  const differing: string[] = [];
+  for (let length = 1; length <= 5; length += 1) {
+    texts = texts.flatMap((text) => parts.map((part) => text + part));
+    differing.push(...texts.filter((t) => pattern.test(t) !== ATTEMPTED_LABEL.test(t)));
+  }
+  expect(differing).toEqual([]);
+  expect(texts.filter((text) => pattern.test(text)).length).toBeGreaterThan(1000);
+});
+
+// Within the normal timeout of a test: a document must not be able to stall its reader.
+describe('a hostile document', () => {
+  const SIZE = 120_000;
+  const spaces = ' '.repeat(SIZE);
+
+  it('cannot stall on spaces inside a heading', () => {
+    expect(doc(`# a${spaces}x${spaces}`).headings[0]?.text).toBe(`a${spaces}x`);
+  });
+
+  it('cannot stall on spaces inside a line of a fenced block', () => {
+    const result = doc(`${FENCE}\nx${spaces}x\n${FENCE}${spaces}x\n${FENCE}${spaces}\n# a`);
+    expect(found(result.grammarViolations)).toEqual([['nested-fence', 6]]);
+    expect(result.headings).toHaveLength(1);
+  });
+
+  it('cannot stall on emphasis before no label', () => {
+    for (const run of ['*', '_ ', '`*_']) {
+      const body = `## Rules\n- ${run.repeat(SIZE / run.length)}x`;
+      expect(doc(body).labelViolations).toEqual([]);
+    }
+  });
+
+  it('cannot stall on markers alone on their lines', () => {
+    const count = 350_000; // the smaller size takes no time either way
+    const result = doc(`## Rules\n-\n${' -\n'.repeat(count)}  [REV-001] MUST: a`);
+    expect(result.grammarViolations).toEqual([]);
+    expect(result.rules).toHaveLength(1);
   });
 });
 

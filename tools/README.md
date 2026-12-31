@@ -218,7 +218,11 @@ patstack discover --skill <dir> --evaluation-date YYYY-MM-DD [--repo <dir>]
 
 Everything else comes from the [`PATSTACK_*` variables](../core/KNOWLEDGE-RESOLUTION.md#11-run-context-table). Set `PATSTACK_INTERACTIVE=0` in CI, where nobody can answer a question.
 
+Give `PATSTACK_BASE_REF` the full name of a ref, for example `refs/remotes/origin/main`. A short name such as `origin/main` can also be that of a tag that somebody pushed. When it stands for more than one ref, the tool stops with `git-failed`.
+
 The tool writes nothing and never uses the network. Of Git it runs only `rev-parse`, `show` and `config user.name`, without any program that the repository configures.
+
+It reads no document of more than 128 KiB and stops with `document-too-large` instead, because a larger hostile one could keep it busy for a long time. `validate` has no such limit.
 
 ### What the answer looks like
 
@@ -264,16 +268,17 @@ In a repository whose approved `REVIEW.md` was edited and not committed, the end
 | `1`  | `discover` is `blocked` or `failed`: the run cannot go on.                                                                  |
 | `2`  | No answer: the output is `{"tool", "error": {"code", "message"}}`. An agent then follows the written procedure of the core. |
 
-| Error code           | Cause                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `usage`              | Wrong arguments, or a directory that is not there or cannot be listed.                    |
-| `date-mismatch`      | `--evaluation-date` and `PATSTACK_EVALUATION_DATE` differ.                                |
-| `tool-in-repository` | The tool's own code lies in the repository it is asked about.                             |
-| `unsupported-core`   | The `SKILL.md` of the skill does not carry the core block of the version this tool knows. |
-| `git-missing`        | The directory is under version control, and there is no `git` on `PATH`.                  |
-| `untrusted-git`      | The first `git` on `PATH` leads into the repository.                                      |
-| `git-failed`         | Git could not read something, so the answer would be a guess.                             |
-| `internal`           | A fault in the tool.                                                                      |
+| Error code           | Cause                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| `usage`              | Wrong arguments, or a directory that is not there or cannot be listed.                             |
+| `date-mismatch`      | `--evaluation-date` and `PATSTACK_EVALUATION_DATE` differ.                                         |
+| `tool-in-repository` | The tool's own code lies in the repository it is asked about.                                      |
+| `unsupported-core`   | The `SKILL.md` of the skill does not carry the core block of the version this tool knows.          |
+| `git-missing`        | The directory is under version control, and there is no `git` on `PATH`.                           |
+| `untrusted-git`      | The first `git` on `PATH` leads into the repository.                                               |
+| `git-failed`         | Git could not read something, or `PATSTACK_BASE_REF` is ambiguous, so the answer would be a guess. |
+| `document-too-large` | A document that discovery has to read has more than 128 KiB. The message names it.                 |
+| `internal`           | A fault in the tool.                                                                               |
 
 ### Comparing two machines
 
@@ -337,7 +342,7 @@ There is no installer and no update command. To update, pull in `lib/patstack` a
 - The checks of a skill package as a whole. Discovery judges the manifest, the version of the core block and the reference standards it reads.
 - The finding for an absent contract, which a run reports at its end.
 
-The default user root on Windows is implemented and not tested.
+A repository under version control is not supported on Windows yet: the tool does not find Git there and stops with `git-missing`. The default user root on Windows is implemented and not tested.
 
 ## Development
 

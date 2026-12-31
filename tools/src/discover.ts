@@ -24,6 +24,7 @@ import {
 } from './profiles.ts';
 import { CORE_VERSION, hasForm, readTag } from './schemas.ts';
 import type { Finding, Source } from './types.ts';
+import { cut, excerpt, visible } from './visible.ts';
 import { decode } from './yaml.ts';
 
 export interface DiscoverOptions {
@@ -82,7 +83,8 @@ const PROBLEMS: Record<ProfileProblem['reason'], string> = {
 
 // The token of the user root itself does not have the form of a path token.
 const USER_ROOT = location('user', null, '').token;
-const nameOf = (token: string): string => (token === USER_ROOT ? 'the user root' : token);
+/** What a finding calls the place of a token, which can be as long as a file name. */
+const nameOf = (token: string): string => (token === USER_ROOT ? 'the user root' : excerpt(token));
 
 const fileOf = (type: string): string => `${type.toUpperCase()}.md`;
 
@@ -183,34 +185,36 @@ const invalidSource = (code: string, summary: string, evidence: string[]): Findi
 function failureOf({ place, failure }: Loaded, version?: string): Finding[] {
   if (failure === null) return [];
   const { step, code, message, line } = failure;
-  const at = line === null ? place.token : `${place.token} line ${String(line)}`;
+  const name = nameOf(place.token);
+  const at = line === null ? name : `${name} line ${String(line)}`;
   // "0" is the reading of the file, which is no step of the validation order.
   const evidence = [
-    `${at}: ${message}`,
+    `${at}: ${excerpt(message)}`,
     ...(step === '0' ? [] : [`validation step ${step}`]),
     ...(version === undefined ? [] : [`read ${version}`]),
   ];
-  return [invalidSource(code, `${place.token} fails validation and is excluded.`, evidence)];
+  return [invalidSource(code, `${name} fails validation and is excluded.`, evidence)];
 }
 
 /** Why the manifest ends the run, or `null` when it does not. */
 function judgeManifest(
   document: Loaded | null,
-  { token }: Location,
+  place: Location,
   missing: string | null,
 ): { status: 'blocked' | 'failed'; finding: Finding } | null {
+  const name = nameOf(place.token);
   if (document === null) {
     const summary = 'The manifest of the skill package is not there or cannot be reached.';
-    const finding = invalidSource('schema-invalid', summary, [`${token} ${missing ?? ''}`]);
+    const finding = invalidSource('schema-invalid', summary, [`${name} ${missing ?? ''}`]);
     return { status: 'failed', finding };
   }
   if (document.failure?.code === 'version-incompatible') {
-    const version = readTag(document.data)?.version ?? 'unknown';
+    const version = excerpt(readTag(document.data)?.version ?? 'unknown');
     const finding: Finding = {
       kind: 'drift',
       code: 'version-incompatible',
       severity: 'blocking',
-      summary: `${token} is written for another version of the core.`,
+      summary: `${name} is written for another version of the core.`,
       evidence: [
         `manifest core version ${version} incompatible with core in force ${CORE_VERSION}`,
       ],
@@ -286,7 +290,8 @@ const NO_TRUSTED_REVISION: Finding = {
   summary: 'The reviewed state of the repository is unknown, and nobody can be asked.',
   evidence: [
     'the repository has a remote-tracking branch, and refs/remotes/origin/HEAD does not resolve',
-    'set PATSTACK_BASE_REF to the revision that holds the reviewed contracts',
+    'set PATSTACK_BASE_REF to the revision that holds the reviewed contracts, by its full name, ' +
+      'for example refs/remotes/origin/main',
   ],
 };
 
@@ -295,7 +300,7 @@ const unconfirmed = (differences: Difference[]): Finding => ({
   code: 'provisional-unconfirmed',
   severity: 'warning',
   summary: 'The working tree has changes to contracts that nobody confirmed. They do not apply.',
-  evidence: differences.map(({ text }) => text),
+  evidence: differences.map(({ text }) => cut(text)),
 });
 
 /** The approved records past their date in a valid document that applies to the run. */
@@ -307,7 +312,7 @@ function expiredIn(document: Loaded, evaluationDate: string): Finding[] {
   return parsed.records.flatMap((block): Finding[] => {
     const record = readRecord(block).record?.value;
     if (record?.['status'] !== 'approved' || isEffective(record, evaluationDate)) return [];
-    const item = `${place.token}#${String(record['id'])}`;
+    const item = `${nameOf(place.token)}#${excerpt(String(record['id']))}`;
     const expires = String(record['expires']);
     return [
       {
@@ -492,7 +497,8 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     interactive: context.interactive,
     assume_recommended: context.assumeRecommended,
     allow_repo_commands: context.allowRepoCommands,
-    operator: context.operator ?? (userName !== null && isOperator(userName) ? userName : null),
+    operator:
+      context.operator ?? (userName !== null && isOperator(userName) ? visible(userName) : null),
   };
 
   // 2. Containment. A user root that leads nobody knows where cannot be listed either (step 4).
@@ -540,7 +546,8 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   const listed = userRootLeadsIn === null ? null : listDirectory(context.userRoot);
   // The real path, as for the package. What cannot be listed has nothing to join a name to.
   const userRoot = listed?.real ?? context.userRoot;
-  const userContracts = documentNames(userRoot, listed?.names ?? [], repo.root)
+  const userDocuments = documentNames(userRoot, listed?.names ?? [], repo.root);
+  const userContracts = userDocuments
     .filter((name) => declaredFiles.has(name))
     .map((name): Installed => ({
       path: join(userRoot, name),
@@ -549,6 +556,12 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     }));
   for (const contract of userContracts) {
     if (!escapes(contract)) findings.push(...failureOf(load(contract)));
+  }
+  // A name that is not UTF-8 may be meant for a declared type. One that is declared failed above.
+  for (const name of userDocuments) {
+    if (declaredFiles.has(name) || examine(join(userRoot, name)) !== 'absent') continue;
+    const why = `${nameOf(location('user', null, name).token)} is listed and cannot be found`;
+    findings.push(invalidSource('schema-invalid', `${why}, so it is not read.`, [why]));
   }
 
   const scan = scanProfiles(userRoot, repo.root);
@@ -568,7 +581,7 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   ];
   if (escaped.length) {
     const tokens = byToken(escaped, (token) => token);
-    findings.push(containment(tokens.map((token) => `${token} leads into the repository`)));
+    findings.push(containment(tokens.map((token) => `${nameOf(token)} leads into the repository`)));
     return result('blocked');
   }
   const judged = judgeProfiles(scan.problems, baselines.map(load));
@@ -593,8 +606,9 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     const isNamed = isBaselineName(basename(standard.relative));
     if (!isNamed || path === null || leavesPackage(skill, path)) {
       const why = isNamed ? (missing ?? 'leads out of the package') : PROBLEMS.misnamed;
-      const summary = `The declared reference standard ${standard.token} is not read.`;
-      findings.push(invalidSource('schema-invalid', summary, [`${standard.token} ${why}`]));
+      const name = nameOf(standard.token);
+      const summary = `The declared reference standard ${name} is not read.`;
+      findings.push(invalidSource('schema-invalid', summary, [`${name} ${why}`]));
       continue;
     }
     const document = loadDocument(readBytes(path), standard, 'baseline', evaluationDate);

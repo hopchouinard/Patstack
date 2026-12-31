@@ -252,6 +252,41 @@ describe('a repository', () => {
     expect(existsSync(trace)).toBe(false);
   });
 
+  it('reads a file without the text converter and the other programs of its repository', () => {
+    const trace = join(tree(), 'trace');
+    const spy = script(tree(), 'spy', `echo "$0 $*" >> '${trace}'; cat "$1"`);
+    const root = repository({ 'REVIEW.md': 'as committed\n', '.gitattributes': '*.md diff=spy\n' });
+    git(root, 'config', 'diff.spy.textconv', spy);
+    git(root, 'config', 'diff.spy.command', spy);
+    // The converter is one that Git would start.
+    git(root, 'show', '--textconv', 'HEAD:REVIEW.md');
+    expect(existsSync(trace)).toBe(true);
+    rmSync(trace);
+
+    git(root, 'config', 'core.fsmonitor', spy);
+    git(root, 'config', 'core.hooksPath', join(spy, '..'));
+    git(root, 'config', 'core.pager', spy);
+    const repo = open(root);
+    const read = repo.rootFile(repo.resolve('HEAD') ?? '', 'REVIEW.md');
+    repo.hasRemote();
+    repo.userName();
+
+    expect(Buffer.from(read ?? []).toString()).toBe('as committed\n');
+    expect(existsSync(trace)).toBe(false);
+  });
+
+  it('does not read a replacement for the trusted revision', () => {
+    const root = repository({ 'REVIEW.md': 'reviewed' });
+    const reviewed = head(root);
+    writeFileSync(join(root, 'REVIEW.md'), 'replaced');
+    git(root, 'commit', '--quiet', '--all', '--message=second');
+    git(root, 'replace', reviewed, head(root));
+    expect(git(root, 'show', `${reviewed}:REVIEW.md`)).toBe('replaced');
+
+    const read = open(root, { GIT_NO_REPLACE_OBJECTS: '' }).rootFile(reviewed, 'REVIEW.md');
+    expect(Buffer.from(read ?? []).toString()).toBe('reviewed');
+  });
+
   it('calls git only as the core allows', () => {
     const root = repository({ 'REVIEW.md': 'x' });
     const log = join(tree(), 'log');
@@ -290,7 +325,10 @@ describe('a repository', () => {
       'rev-parse --verify --quiet --end-of-options refs/heads/main^{commit}',
     ];
     expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(
-      calls.map((call) => `${common} ${call} [GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 ]`),
+      calls.map(
+        (call) =>
+          `${common} ${call} [GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 ]`,
+      ),
     );
   });
 
@@ -363,6 +401,42 @@ describe('trustedRevision', () => {
     const { root, upstream } = lookalike();
 
     expect(trustedRevision(open(root), null)).toEqual({ basis: 'origin-head', commit: upstream });
+  });
+
+  it('stops when a name stands for more than one ref', () => {
+    const { root, upstream, local } = cloned();
+    const base = (ref: string) => trustedRevision(open(root), ref).commit;
+    expect(base('origin/main')).toBe(upstream);
+    expect(base('origin')).toBe(upstream);
+
+    git(root, 'tag', 'origin/main');
+    git(root, 'branch', 'origin');
+    for (const ref of ['origin/main', 'origin/main~0', 'origin/main^{commit}', 'origin']) {
+      const { code, message } = toolError(() => base(ref));
+      expect(code).toBe('git-failed');
+      expect(message).toContain('more than one ref');
+      expect(message).not.toContain(`"${ref}"`);
+    }
+    expect(base('refs/remotes/origin/main')).toBe(upstream);
+    expect(base('refs/tags/origin/main')).toBe(local);
+    expect(base('main')).toBe(local);
+  });
+
+  it('takes a commit id for that commit, whatever refs have its name', () => {
+    const { root, upstream } = cloned();
+    git(root, 'update-ref', `refs/tags/${upstream}`, 'HEAD');
+    git(root, 'update-ref', `refs/heads/${upstream}`, 'HEAD');
+
+    expect(trustedRevision(open(root), upstream).commit).toBe(upstream);
+    expect(trustedRevision(open(root), `${upstream}~0`).commit).toBe(upstream);
+  });
+
+  it('takes HEAD for the commit checked out, whatever refs have its name', () => {
+    const { root, local } = cloned();
+    git(root, 'update-ref', 'refs/tags/HEAD', 'HEAD~1');
+    git(root, 'update-ref', 'refs/heads/HEAD', 'HEAD~1');
+
+    expect(trustedRevision(open(root), 'HEAD').commit).toBe(local);
   });
 
   it('takes HEAD without a remote', () => {

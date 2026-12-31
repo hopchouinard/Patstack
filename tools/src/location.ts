@@ -151,7 +151,8 @@ function installedProfiles(user: string, repo: string | null): Profile[] {
   for (const path of escaped) keepOutside(repo, path);
   // A profile directory that is closed is for who reads it; a team one carries no mandate.
   const closed = problems.find(
-    ({ reason, token }) => reason === 'unlistable' && token.split('/').length < 3,
+    ({ reason, token }) =>
+      reason === 'unlistable' && token.startsWith('user:') && token.split('/').length < 3,
   );
   if (closed) throw new ToolError('usage', `${closed.token} cannot be listed`);
   const dead = problems.find(({ reason }) => reason === 'dead-link');

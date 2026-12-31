@@ -4,6 +4,7 @@
 import { isMapping, type Mapping } from './checks/data.ts';
 import { checkDocument, readDocument } from './checks/document.ts';
 import { checkManifest } from './checks/manifest.ts';
+import { ToolError } from './errors.ts';
 import type { ParsedDocument } from './grammar.ts';
 import type { Location } from './location.ts';
 import { hasForm, readTag, validateSchema } from './schemas.ts';
@@ -156,6 +157,9 @@ function read(
   return { data: document.data, parsed: document.parsed, found };
 }
 
+// The YAML library takes quadratic time over some texts, which at this size is seconds.
+const MAX_BYTES = 128 * 1024;
+
 export function loadDocument(
   bytes: Uint8Array | null, // null: it exists and cannot be read
   place: Location,
@@ -166,6 +170,10 @@ export function loadDocument(
     const violation = { message: 'the file cannot be read', line: null };
     const failure = firstFailure([{ step: '0', violation }], null);
     return { place, expected, failure, data: {}, tagged: false, parsed: null };
+  }
+  if (bytes.length > MAX_BYTES) {
+    const message = `${place.token} has more than ${String(MAX_BYTES)} bytes, the most that is read`;
+    throw new ToolError('document-too-large', message);
   }
   const { data, parsed, found } = read(bytes, place, expected, evaluationDate);
   const tagged = hasTag(data, expected);

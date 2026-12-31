@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { loadDocument, stepOf, STEPS, type InvalidCode, type Loaded } from '../src/loading.ts';
 import { location } from '../src/location.ts';
 import { expectations, fixturesDir } from './expectations.ts';
-import { baseline, contract, document, record } from './tree.ts';
+import { baseline, contract, document, record, toolError } from './tree.ts';
 
 const DATE = '2026-12-31';
 const KINDS = ['contract', 'baseline', 'skill-manifest'] as const;
@@ -168,6 +168,36 @@ it('takes a manifest that is not text as failing the YAML step', () => {
 it('gives the line of a YAML violation in the front matter', () => {
   const found = load(document(['patstack: contract/0.1', 'contract: &a review']));
   expect(found.failure).toMatchObject({ step: '2', code: 'yaml-invalid', line: 3 });
+});
+
+describe('the size of a document', () => {
+  const LIMIT = 128 * 1024;
+  const sized = (size: number) => {
+    const text = contract('', '\u00e9');
+    return Buffer.from(text + '\n'.repeat(size - Buffer.byteLength(text)));
+  };
+
+  it('is limited, in bytes', () => {
+    expect(load(sized(LIMIT)).failure).toBeNull();
+    const { code, message } = toolError(() => load(sized(LIMIT + 1)));
+    expect(code).toBe('document-too-large');
+    expect(message).toContain('repo:REVIEW.md');
+  });
+
+  // Within the normal timeout of a test.
+  it.each([
+    ['spaces in a scalar', `x-a: a${' '.repeat(120_000)}b`, null],
+    ['spaces in a quoted scalar', `x-a: "a${' '.repeat(120_000)}\n  b"`, null],
+    [
+      'many keys',
+      `x-a:\n${Array.from({ length: 10_000 }, (_, i) => `  k${String(i + 10_000)}: 1`).join('\n')}`,
+      null,
+    ],
+    ['nested keys', `x-a:\n  ${'? '.repeat(60_000)}`, 'yaml-invalid'],
+  ])('keeps the YAML reader from stalling: %s', (_, line, code) => {
+    const front = ['patstack: contract/0.1', 'contract: review', 'status: proposed', line];
+    expect(load(document(front)).failure?.code ?? null).toBe(code);
+  });
 });
 
 it('asks a reference standard its filename and profile, not its placement', () => {

@@ -19,6 +19,8 @@ export interface InstalledProfile extends Profile {
 
 export interface ProfileProblem {
   scope: 'organization' | 'team' | null; // null: the user root or profiles/ itself
+  // 'unlistable' also for a listed name at which nothing is found: it was removed since, or it is
+  // not UTF-8, and then Node gives another name than the one on disk.
   reason: 'misnamed' | 'misplaced' | 'not-a-profile-id' | 'dead-link' | 'unlistable';
   token: string;
 }
@@ -129,19 +131,23 @@ export function surveyProfiles(
     return true;
   };
 
-  /** The names of a directory that may be absent; a file in its place holds nothing. */
+  /** The names of a directory; a file in its place holds nothing, nor does an absent user root. */
   const open = (path: string, scope: ProfileProblem['scope'], token: string): string[] => {
     if (barred(path, scope, token)) return [];
     const kind = examine(path);
-    if (kind === 'absent' || kind === 'file') return [];
+    if (kind === 'file' || (kind === 'absent' && path === user)) return [];
     const listing = kind === 'directory' ? list(path) : null;
-    if (listing === null) report(scope, kind === 'directory' ? 'unlistable' : kind, token);
+    if (listing === null) report(scope, kind === 'dead-link' ? kind : 'unlistable', token);
     return listing?.names ?? [];
   };
 
   const profile = (scope: Profile['scope'], id: string, dir: string, listing: Listing): void => {
     const files: ProfileFile[] = [];
-    for (const name of documentNames(dir, listing.names, repo)) {
+    const isGone = (name: string) => !name.startsWith('.') && examine(join(dir, name)) === 'absent';
+    const gone = new Set(listing.names.filter(isGone));
+    for (const name of gone) report(scope, 'unlistable', location(scope, id, name).token);
+    const present = listing.names.filter((name) => !gone.has(name));
+    for (const name of documentNames(dir, present, repo)) {
       const { token } = location(scope, id, name);
       if (isBaselineName(name)) files.push({ token, path: join(dir, name), name });
       // A team profile is read for the declared types alone (section 3.2 rule 3).
@@ -155,6 +161,10 @@ export function surveyProfiles(
     const path = join(level, name);
     const { token } = location('user', null, `profiles/${scope}/${name}`);
     const kind = examine(path);
+    if (kind === 'absent') {
+      report(scope, 'unlistable', token);
+      return;
+    }
     // With the name of a Markdown file, a directory is no profile (section 3.2 rule 2), and
     // anything else is a file that is never read, wherever it leads (rules 6 and 9).
     if (isMarkdown(name)) {

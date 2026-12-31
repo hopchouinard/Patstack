@@ -326,6 +326,12 @@ describe('the run context', () => {
     }
   });
 
+  it('writes the operator of version control visibly', () => {
+    const { repo, run } = world({ repo: {} });
+    git(repo, 'config', 'user.name', 'Jane\u202e\u0085Doe');
+    expect(run().run_context?.operator).toBe('Jane\\u{202e}\\u{85}Doe');
+  });
+
   it('passes on the failure of version control', () => {
     const { repo, run } = world();
     write(repo, { '.git': 'gitdir: /nowhere\n' });
@@ -866,6 +872,7 @@ describe('the repository', () => {
       { kind: 'authority', code: 'no-trusted-revision', severity: 'blocking' },
     ]);
     expect(evidence(blocked, 'no-trusted-revision').join()).toContain('PATSTACK_BASE_REF');
+    expect(evidence(blocked, 'no-trusted-revision').join()).toContain('refs/remotes/origin/main');
     expect(versions(blocked)).toEqual([]);
 
     const remedied = unattended({ PATSTACK_BASE_REF: 'main' });
@@ -1080,6 +1087,55 @@ describe('the repository', () => {
     const result = world(files).run();
     expect(versions(result)).toEqual([]);
     expect(result.mode).toBe('contract-execution');
+  });
+});
+
+describe('repository text in a finding', () => {
+  const texts = ({ findings }: DiscoverResult) =>
+    findings.flatMap(({ summary, evidence: lines }) => [summary, ...lines]);
+  const expectVisible = (result: DiscoverResult) => {
+    for (const text of texts(result)) expect(text).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u);
+  };
+
+  it('is written visibly, and cut', () => {
+    const label = `[REV-001] MUTS: \u202e\u0085\u2028 ${'long '.repeat(100)}`;
+    const result = world({ repo: { 'REVIEW.md': contract(`- ${label}`) } }).run();
+    expectVisible(result);
+    const [text = ''] = evidence(result, 'syntax-invalid');
+    expect(text).toContain('MUTS: \\u{202e}\\u{85}\\u{2028} long');
+    expect(text).toMatch(/\.\.\. \[cut\]$/);
+    expect(text.length).toBeLessThan(260);
+  });
+
+  it('is cut in a list of differences, which itself is not', () => {
+    const heading = `\u202e${'long '.repeat(100)}end`;
+    const result = world({
+      repo: { 'REVIEW.md': contract() },
+      working: { 'REVIEW.md': `${contract()}\n## ${heading}` },
+      env: { PATSTACK_INTERACTIVE: '0' },
+    }).run();
+    expectVisible(result);
+    const [text = ''] = evidence(result, 'provisional-unconfirmed');
+    expect(text).toHaveLength(200 + '... [cut]'.length);
+    // Escaped once.
+    expect(text).toContain(': \\u{202e}long');
+    expect(result.differences?.[0]?.text).toMatch(/end$/);
+  });
+
+  it('is cut where it is a name, a version or an id', () => {
+    const digits = '1'.repeat(300);
+    const manifest = MANIFEST.replace('skill-manifest/0.1', `skill-manifest/0.${digits}`);
+    const expired = approved(`REV-${digits}`, 'expires: "2026-12-01"');
+    const results = [
+      world({ skill: { 'patstack.yaml': manifest } }).run(),
+      world({ user: { [`${ORG}/${'a b'.repeat(80)}/x`]: '' } }).run(),
+      world({ user: { [`${ORG}/acme/REVIEW.md`]: baseline('acme', '', expired) } }).run(),
+    ];
+    for (const result of results) {
+      expect(result.findings).not.toEqual([]);
+      expect(texts(result).join()).toContain('... [cut]');
+      for (const text of texts(result)) expect(text.length).toBeLessThan(300);
+    }
   });
 });
 

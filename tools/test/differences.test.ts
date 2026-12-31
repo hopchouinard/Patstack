@@ -255,6 +255,15 @@ describe('differences between two versions', () => {
     expect(found?.text).toBe(`repo:REVIEW.md: section text changed: ${written}`);
   });
 
+  it('writes a run of spaces as one, which could wrap into a line of its own', () => {
+    const heading = `a${' '.repeat(300)}repo:REVIEW.md: REV-001 changed`;
+    const [found] = compare(source(''), source(`## ${heading}`));
+    expect(found?.name).toBe(heading);
+    expect(found?.text).toBe(
+      'repo:REVIEW.md: section text changed: a repo:REVIEW.md: REV-001 changed',
+    );
+  });
+
   const front = (value: string) => source('', [...FRONT, `x-a: ${value}`]);
   const valued = (value: string) =>
     contract('', decision('REV-001').replace('value: v', `value: ${value}`));
@@ -351,13 +360,13 @@ describe('differences between two versions', () => {
 
   // Within the normal timeout of a test: the working tree must not be able to stall the list.
   it('compares a long run of zeros in linear time', () => {
-    const long = `0.1${'0'.repeat(200_000)}1`;
+    const long = `0.1${'0'.repeat(120_000)}1`;
     expect(lines(front('0.1'), front(long))).toEqual(['repo:REVIEW.md: front matter x-a changed']);
     expect(lines(valued('0.1'), valued(long))).toEqual(['repo:REVIEW.md: REV-001 changed']);
   });
 
   it('compares a long run of rules without sorting it at every rule', () => {
-    const rules = Array.from({ length: 10_000 }, (_, i) => rule(`REV-${String(i + 1000)}`));
+    const rules = Array.from({ length: 5_000 }, (_, i) => rule(`REV-${String(i + 1000)}`));
     expect(lines(source(rules.join('\n')), source(rules.toReversed().join('\n')))).toEqual([]);
   });
 

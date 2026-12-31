@@ -40,9 +40,10 @@ const RESEMBLES_DECISION = /(?:^|\s)(?:patstack|[^\s=/]*decision(?!\S))/i;
 const LIST_MARKER =
   /^([ \t]*)(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+([^ \t][^]*)|[ \t]*)$/;
 const BREAK = /^[ \t]*([-*])(?:[ \t]*\1){2,}[ \t]*$/;
-const ATTEMPTED_LABEL =
-  // eslint-disable-next-line no-useless-escape -- verbatim from section 2.4 rule 5
-  /^(?:\[[ xX]\][ \t]+)?[*_`]*(?:\[(?![ xX]\](?:[ \t]|$))(?![^\]]*\][(\[])|(?:\S+ )?(?:MUST NOT|MUST|SHOULD NOT|SHOULD|MAY|WITHDRAWN)[*_`]*:)/;
+// Accepts the same texts as the pattern of section 2.4 rule 5, which starts with `[*_`]*` before
+// `(?:\S+ )?` too. `\S+` takes in that run, so together they try every way to divide a long one.
+export const ATTEMPTED_LABEL =
+  /^(?:\[[ xX]\][ \t]+)?(?:[*_`]*\[(?![ xX]\](?:[ \t]|$))(?![^\]]*\][([])|(?:\S+ |[*_`]*)(?:MUST NOT|MUST|SHOULD NOT|SHOULD|MAY|WITHDRAWN)[*_`]*:)/;
 const LABEL =
   /\[[^\][]*\][*_`]*(?:\s+[*_`]*)?(?:MUST NOT|MUST|SHOULD NOT|SHOULD|MAY|WITHDRAWN)[*_`]*:/;
 const LEADING_LABEL = new RegExp(`^(?:\\[[ xX]\\][ \\t]+)?[*_\`]*${LABEL.source}`);
@@ -61,6 +62,7 @@ interface Block {
   line: number;
   last: number; // the last line with text
   afterBlank: boolean;
+  hasText: boolean; // whether any of `lines` does
   isBreak: boolean; // "- - -" separates items, as "---" does
   cutsItem: boolean; // a marker alone on its line, directly below the text of an item
 }
@@ -87,8 +89,15 @@ const resemblesDecision = (line: string): boolean => {
   return run !== undefined && RESEMBLES_DECISION.test(rest.slice(run.length).replace(QUOTED, ''));
 };
 
+/** Not `/ +$/`, which takes quadratic time over a long run of spaces inside the line. */
+const trimSpacesAtEnd = (line: string): string => {
+  let end = line.length;
+  while (line[end - 1] === ' ') end -= 1;
+  return line.slice(0, end);
+};
+
 const closes = (line: string, marker: string): boolean => {
-  const run = line.replace(/ +$/, '');
+  const run = trimSpacesAtEnd(line);
   return run.length >= marker.length && run === marker.charAt(0).repeat(run.length);
 };
 
@@ -184,7 +193,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
     const text = (marker ? (marker[2] ?? '') : line).trim();
     const indented = /^[ \t]/.test(line);
     const inItem = block?.isItem === true;
-    const isEmpty = inItem && block?.lines.every((previous) => previous === '') === true;
+    const isEmpty = inItem && block?.hasText === false;
 
     if (marker && (!indented || !inItem || (ATTEMPTED_LABEL.test(text) && !isEmpty))) {
       const isBreak = BREAK.test(line);
@@ -196,11 +205,14 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
         line: number,
         last: number,
         afterBlank: false,
+        hasText: text !== '',
         isBreak,
         cutsItem,
       };
     } else if (block && (indented || !block.afterBlank)) {
       block.lines.push(isEmpty ? text : line.trim());
+      // Only the marker of an item that is empty so far can add none.
+      block.hasText ||= text !== '';
       block.last = number;
       block.afterBlank = false;
     } else {
@@ -211,6 +223,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
         line: number,
         last: number,
         afterBlank: false,
+        hasText: true,
         isBreak: false,
         cutsItem: false,
       };
@@ -246,7 +259,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
     if (heading) {
       const [, hashes = '', rest = ''] = heading;
       const level = hashes.length;
-      const text = rest.replace(/ +$/, '');
+      const text = trimSpacesAtEnd(rest);
       endBlock();
       rejectStrayLabel(rest, number);
       result.headings.push({ level, text, line: number });
