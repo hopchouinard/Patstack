@@ -18,3 +18,20 @@ export interface DocumentResult {
   schema_valid: boolean | null;
   checks: CheckResult[];
 }
+export interface Finding {
+  kind: 'invalid-source' | 'authority' | 'drift';
+  code: string;
+  severity: 'warning' | 'blocking';
+  summary: string;
+  evidence: string[];
+}
+export interface Source {
+  path: string; // path token
+  trust: 'trusted' | 'provisional';
+  valid: boolean;
+  loaded_in: 'discover';
+  kind?: 'contract' | 'baseline' | 'skill-manifest';
+  contract?: string;
+  status?: string;
+  version?: string;
+}
