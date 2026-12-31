@@ -7,7 +7,7 @@ import { basename, join, resolve } from 'node:path';
 import { entries, isCalendarDate, list, type Mapping } from './checks/data.ts';
 import { isEffective, readRecord } from './checks/document.ts';
 import { primaryType } from './checks/report-lifecycle.ts';
-import { readRunContext, type Machine } from './context.ts';
+import { isOperator, readRunContext, type Machine } from './context.ts';
 import type { Difference } from './differences.ts';
 import { ToolError } from './errors.ts';
 import { openRepository, type TrustedRevision } from './git.ts';
@@ -15,6 +15,7 @@ import { loadDocument, type Loaded } from './loading.ts';
 import { inside, leadsInside, location, type Location } from './location.ts';
 import {
   documentNames,
+  isBaselineName,
   list as listDirectory,
   scanProfiles,
   type ProfileProblem,
@@ -248,9 +249,12 @@ function judgeProfiles(problems: ProfileProblem[], documents: Loaded[]): Finding
   return [...findings, invalid];
 }
 
-/** The approved records past their date in a valid document. */
-function expiredIn({ place, failure, parsed }: Loaded, evaluationDate: string): Finding[] {
+/** The approved records past their date in a valid document that applies to the run. */
+function expiredIn(document: Loaded, evaluationDate: string): Finding[] {
+  const { place, expected, failure, data, parsed } = document;
   if (failure !== null || parsed === null) return [];
+  // Nothing in a proposed contract is in effect (PS-KNR-005). A baseline has no status.
+  if (expected === 'contract' && data['status'] !== 'approved') return [];
   return parsed.records.flatMap((block): Finding[] => {
     const record = readRecord(block).record?.value;
     if (record?.['status'] !== 'approved' || isEffective(record, evaluationDate)) return [];
@@ -344,11 +348,13 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     findings.push(invalidSource('schema-invalid', 'The run context is invalid.', failures));
     return result('failed');
   }
+  // The name of a person, held to one line wherever it comes from.
+  const userName = context.operator === null ? repo.userName() : null;
   runContext = {
     interactive: context.interactive,
     assume_recommended: context.assumeRecommended,
     allow_repo_commands: context.allowRepoCommands,
-    operator: context.operator ?? repo.userName(),
+    operator: context.operator ?? (userName !== null && isOperator(userName) ? userName : null),
   };
 
   // 2. Containment. A user root that leads nobody knows where cannot be listed either (step 4).
@@ -369,12 +375,14 @@ export function discover(options: DiscoverOptions): DiscoverResult {
 
   // 3. The skill package.
   if (document) loaded.push(document);
+  // Before a version is judged: by the rules of its own core, the manifest may be right.
+  const incompatible = document?.failure?.code === 'version-incompatible';
+  if (manifest !== null || incompatible) requireCoreBlock(skill);
   const verdict = judgeManifest(document, place);
   if (verdict) {
     findings.push(verdict.finding);
     return result(verdict.status);
   }
-  requireCoreBlock(skill);
   const declared = entries(manifest?.['contracts'], '').map(({ value }) => ({
     type: String(value['contract']),
     role: value['role'],
@@ -427,20 +435,25 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   findings.push(...judged);
   if (judged.some(({ severity }) => severity === 'blocking')) return result('blocked');
 
-  // The reference standards, where no profile provides the type (PS-KNR-012).
+  // The reference standards, where no profile provides the type (PS-KNR-012). One whose name is
+  // that of no type stays, to be reported.
   const standards = list(manifest?.['reference_standards'])
     .map((relative) => location('skill', place.profile, String(relative)))
-    .filter(({ relative }) =>
-      declared.some(
-        ({ type }) =>
-          basename(relative) === fileOf(type) &&
-          !loaded.some((document) => isProfileBaseline(document, type)),
-      ),
+    .filter(
+      ({ relative }) =>
+        !isBaselineName(basename(relative)) ||
+        declared.some(
+          ({ type }) =>
+            basename(relative) === fileOf(type) &&
+            !loaded.some((document) => isProfileBaseline(document, type)),
+        ),
     );
   for (const standard of byToken(standards, ({ token }) => token)) {
     const path = packageFile(skill, standard.relative);
-    if (path === null || leavesPackage(skill, path)) {
-      const why = path === null ? 'not found in the package' : 'leads out of the package';
+    const isNamed = isBaselineName(basename(standard.relative));
+    if (!isNamed || path === null || leavesPackage(skill, path)) {
+      let why = path === null ? 'not found in the package' : 'leads out of the package';
+      if (!isNamed) why = PROBLEMS.misnamed;
       const summary = `The declared reference standard ${standard.token} is not read.`;
       findings.push(invalidSource('schema-invalid', summary, [`${standard.token} ${why}`]));
       continue;

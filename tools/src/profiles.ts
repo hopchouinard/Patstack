@@ -72,7 +72,7 @@ const isDocument = (name: string): boolean =>
   !RESERVED_CONTRACT_TYPES.has(parse(name).name.toLowerCase());
 
 /** `<CONTRACT>.md`: the form of `kebab-id` in capitals (section 3.2 rule 4). */
-function isBaselineName(name: string): boolean {
+export function isBaselineName(name: string): boolean {
   const { name: stem, ext } = parse(name);
   const kind = stem.toLowerCase();
   return ext === '.md' && stem === kind.toUpperCase() && KEBAB_PATTERN.test(kind);

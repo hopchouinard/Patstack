@@ -153,6 +153,45 @@ describe('the skill package', () => {
     expect(world({ skill: { 'SKILL.md': crlf } }).run().stage.status).toBe('completed');
   });
 
+  it('judges a manifest of another core by the core block', () => {
+    const newer = MANIFEST.replace('skill-manifest/0.1', 'skill-manifest/0.2');
+    const carrying = (block: string | null, manifest: string | null = newer) =>
+      world({ skill: { 'patstack.yaml': manifest, 'SKILL.md': block } }).run;
+    // By its own core, which this tool does not have, the first may be right.
+    for (const block of [BLOCK.replace('begin 0.1', 'begin 0.2'), '', null]) {
+      expect(toolError(carrying(block)).code).toBe('unsupported-core');
+    }
+    expect(codes(stopped(carrying(BLOCK)(), 'blocked'))).toEqual(['drift/version-incompatible']);
+    // Any other failure stands under every core.
+    stopped(carrying(null, null)(), 'failed');
+    stopped(carrying(null, `${MANIFEST}extra: 1\n`)(), 'failed');
+  });
+
+  it('reports a reference standard whose name is not that of a contract type', () => {
+    const declaring = (file: string, user: Record<string, string> = {}) => {
+      const manifest = MANIFEST.replace('- references/REVIEW.md', `- references/${file}`);
+      const files = { 'patstack.yaml': manifest, [`references/${file}`]: 'never read' };
+      return world({ skill: files, user }).run();
+    };
+    for (const file of ['standard.md', 'Review.md', 'REVIEW.markdown']) {
+      const result = declaring(file);
+      expect(result.stage.status).toBe('completed');
+      expect(codes(result)).toEqual(['invalid-source/schema-invalid']);
+      expect(evidence(result, 'schema-invalid')[0]).toContain(
+        `skill/code-review:references/${file}`,
+      );
+      expect(paths(result)).toEqual([MANIFEST_SOURCE]);
+    }
+
+    const undeclared = declaring('SECURITY.md');
+    expect(undeclared.findings).toEqual([]);
+    expect(paths(undeclared)).toEqual([MANIFEST_SOURCE]);
+
+    const replaced = declaring('REVIEW.md', { [`${ORG}/acme/REVIEW.md`]: baseline('acme') });
+    expect(replaced.findings).toEqual([]);
+    expect(paths(replaced)).toEqual([MANIFEST_SOURCE, 'org/acme:REVIEW.md']);
+  });
+
   it('does not follow a reference standard out of the package', () => {
     const outside = tree({ 'REVIEW.md': baseline('code-review') });
     const { skill, run } = world({ skill: { 'references/REVIEW.md': null } });
@@ -234,6 +273,14 @@ describe('the run context', () => {
       allow_repo_commands: true,
       operator: 'Jane Doe',
     });
+  });
+
+  it('takes no operator of more than one line from version control', () => {
+    const { repo, run } = world({ repo: {} });
+    for (const name of ['Jane\nDoe', 'Jane\rDoe', 'Jane\u2028Doe']) {
+      git(repo, 'config', 'user.name', name);
+      expect(run().run_context?.operator).toBeNull();
+    }
   });
 
   it('passes on the failure of version control', () => {
@@ -557,6 +604,21 @@ describe('the user root and the profiles', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('expiry in a user contract', () => {
+  it.each([
+    ['approved', ['drift/expired']],
+    ['proposed', []],
+  ])('counts by its status: %s', (status, expected) => {
+    const expired = record('REV-001', ['status: approved', 'expires: "2026-12-01"']);
+    const approval = ['approved_by: Jane Doe', 'approved_on: "2026-11-20"'];
+    const front = ['patstack: contract/0.1', 'contract: review', `status: ${status}`];
+    const text = document([...front, ...(status === 'approved' ? approval : [])], '', expired);
+    const result = world({ user: { 'REVIEW.md': text } }).run();
+    expect(validity(result)).toMatchObject({ 'user:REVIEW.md': true });
+    expect(codes(result)).toEqual(expected);
   });
 });
 

@@ -32,6 +32,10 @@ function stats(path: string): Stats | null {
   }
 }
 
+/** Whether a value can name the operator: a non-empty single line. */
+export const isOperator = (value: string): boolean =>
+  value !== '' && !/[\r\n\u2028\u2029]/u.test(value);
+
 /** A failure names the variable and what its row requires, never the value: it may be a secret. */
 export function readRunContext(
   { env, platform, home }: Machine,
@@ -90,11 +94,7 @@ export function readRunContext(
       stats(value)?.isDirectory() !== true &&
       stats(paths.dirname(value))?.isDirectory() === true,
   );
-  const operator = read(
-    'PATSTACK_OPERATOR',
-    'a non-empty single line',
-    (value) => value !== '' && !/[\r\n\u2028\u2029]/u.test(value),
-  );
+  const operator = read('PATSTACK_OPERATOR', 'a non-empty single line', isOperator);
   // Both take effect only in a run that is not interactive; that is for who reads them.
   const assumeRecommended = flag('PATSTACK_ASSUME_RECOMMENDED', '0');
   const allowRepoCommands = flag('PATSTACK_ALLOW_REPO_COMMANDS', '0');
