@@ -100,7 +100,7 @@ When it exits `0` or `1`, its result stands: take the stage status, sources, fin
 | `PATSTACK_HOME` | `$XDG_CONFIG_HOME/patstack`, else `~/.config/patstack` (Windows: `%APPDATA%\patstack`) | Absolute path; a directory or absent (absent means no user contracts and no profiles); outside the repository root after symlink resolution. |
 | `PATSTACK_INTERACTIVE` | `1` | `0` or `1`. |
 | `PATSTACK_EVALUATION_DATE` | The current UTC calendar date, read once by a core read | `date` pattern and a real calendar date; interpreted as a UTC date. |
-| `PATSTACK_BASE_REF` | Unset: the default-branch rule of PS-KNR-011 | A revision that `rev-parse` resolves. |
+| `PATSTACK_BASE_REF` | Unset: the default-branch rule of PS-KNR-011 | `HEAD`, a full object id (40 or 64 hexadecimal digits) or a full ref name that starts with `refs/`, with no suffix, that `rev-parse` resolves. |
 | `PATSTACK_RUN_REPORT` | Unset: the report is assembled but not written | Absolute file path whose directory exists; outside the repository root after symlink resolution. |
 | `PATSTACK_OPERATOR` | Unset: version-control `user.name`, else the name the operator states (PS-RPT-008) | Non-empty single line. |
 | `PATSTACK_ASSUME_RECOMMENDED` | `0` | `0` or `1`; meaningful only when `PATSTACK_INTERACTIVE=0` (PS-INT-011, PS-BST-009). |

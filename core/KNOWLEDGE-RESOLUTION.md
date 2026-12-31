@@ -60,7 +60,7 @@ The run context is the set of externally supplied inputs of a run. It is part of
 | `PATSTACK_HOME` | `$XDG_CONFIG_HOME/patstack`, else `~/.config/patstack` (Windows: `%APPDATA%\patstack`) | Absolute path; a directory or absent (absent means no user contracts and no profiles); outside the repository root after symlink resolution. |
 | `PATSTACK_INTERACTIVE` | `1` | `0` or `1`. |
 | `PATSTACK_EVALUATION_DATE` | The current UTC calendar date, read once by a core read | `date` pattern and a real calendar date; interpreted as a UTC date. |
-| `PATSTACK_BASE_REF` | Unset: the default-branch rule of PS-KNR-011 | A revision that `rev-parse` resolves. |
+| `PATSTACK_BASE_REF` | Unset: the default-branch rule of PS-KNR-011 | `HEAD`, a full object id (40 or 64 hexadecimal digits) or a full ref name that starts with `refs/`, with no suffix, that `rev-parse` resolves. |
 | `PATSTACK_RUN_REPORT` | Unset: the report is assembled but not written | Absolute file path whose directory exists; outside the repository root after symlink resolution. |
 | `PATSTACK_OPERATOR` | Unset: version-control `user.name`, else the name the operator states (PS-RPT-008) | Non-empty single line. |
 | `PATSTACK_ASSUME_RECOMMENDED` | `0` | `0` or `1`; meaningful only when `PATSTACK_INTERACTIVE=0` (PS-INT-011, PS-BST-009). |
@@ -227,7 +227,7 @@ A document added or removed as a whole is listed as one `document` difference, w
 
 Section text includes where it stands among the items present in both versions, so a rule or a sentence that moves across the other is a difference of that section; reordering items that stand together is not.
 
-Rendered, each difference is one line: `<path token>: added (<n> items)`, `<path token>: removed (<n> items)` or `<path token>: changed` for a document; `<path token>: front matter <key> <change>`; `<path token>: <item-id> <change>`; and `<path token>: section text changed: <heading>`. A rendering shows at most 20 lines, then `and <n> more differences` when more exist; the `provisional-unconfirmed` finding lists all of them in its evidence. In a rendered line, a control, format or line-separator character of a name is written as a visible escape, `\u{...}` with its code point in lower-case hexadecimal, and a backslash as `\\`, so that a name cannot forge or hide a line.
+Rendered, each difference is one line: `<path token>: added (<n> items)`, `<path token>: removed (<n> items)` or `<path token>: changed` for a document; `<path token>: front matter <key> <change>`; `<path token>: <item-id> <change>`; and `<path token>: section text changed: <heading>`. A rendering shows at most 20 lines, then `and <n> more differences` when more exist; the `provisional-unconfirmed` finding lists all of them in its evidence. In a rendered line, a character of a name that is a control, format or line-separator character, that shows as blank or not at all, or that is for private use or unassigned, ordinary spaces excepted, is written as a visible escape, `\u{...}` with its code point in lower-case hexadecimal, and a backslash as `\\`, so that a name cannot forge or hide a line.
 
 Differences are ordered by path token in code-point order; within a document, the `document` entry first, then front matter keys in code-point order, then rules and records by item id in code-point order, then sections by heading text in code-point order.
 
