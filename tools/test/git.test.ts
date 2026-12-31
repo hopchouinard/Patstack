@@ -1,0 +1,303 @@
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { delimiter, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { openRepository, trustedRevision } from '../src/git.ts';
+import { git, link, repository, toolError, tree } from './tree.ts';
+
+/** The environment of a run, without the configuration of whoever runs the tests. */
+function environment(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const home = tree();
+  return { ...process.env, HOME: home, XDG_CONFIG_HOME: home, ...extra };
+}
+
+const open = (dir: string, extra: Record<string, string> = {}) =>
+  openRepository(dir, environment(extra));
+
+const head = (root: string): string => git(root, 'rev-parse', 'HEAD').trim();
+
+/** An executable shell script at `path` under `root`. */
+function script(root: string, path: string, body: string): string {
+  const file = join(root, path);
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, `#!/bin/sh\n${body}\n`);
+  chmodSync(file, 0o755);
+  return file;
+}
+
+/** A clone that holds its commit but not the trees and files of it. */
+function hollowClone(files: Record<string, string>): string {
+  const source = repository(files);
+  git(source, 'config', 'uploadpack.allowFilter', 'true');
+  const clone = join(tree(), 'clone');
+  git(
+    source,
+    'clone',
+    '--quiet',
+    '--no-checkout',
+    '--filter=tree:0',
+    pathToFileURL(source).href,
+    clone,
+  );
+  return clone;
+}
+
+describe('openRepository', () => {
+  it('uses the top of the working tree', () => {
+    const root = repository({ 'a/b/file': 'x' });
+    const linked = join(tree(), 'linked');
+    git(root, 'worktree', 'add', '--quiet', '--detach', linked);
+
+    const below = open(join(root, 'a', 'b'));
+    expect(below.versioned).toBe(true);
+    expect(below.root).toBe(realpathSync.native(root));
+    expect(open(join(linked, 'a')).root).toBe(realpathSync.native(linked));
+  });
+
+  it('has no version control without a .git above', () => {
+    const dir = tree({ 'a/file': 'x' });
+    const repo = open(join(dir, 'a'), { PATH: tree() });
+
+    expect(repo.versioned).toBe(false);
+    expect(repo.root).toBe(realpathSync.native(join(dir, 'a')));
+    expect(repo.resolve('HEAD')).toBeNull();
+    expect(repo.hasRemote()).toBe(false);
+    expect(repo.userName()).toBeNull();
+  });
+
+  it('stops when .git exists and git fails', () => {
+    const dir = tree({ '.git': 'broken\n' });
+
+    expect(toolError(() => open(dir)).code).toBe('git-failed');
+  });
+
+  it('stops when the nearest .git is not the repository git finds', () => {
+    const root = repository();
+    mkdirSync(join(root, 'sub', '.git'), { recursive: true });
+
+    expect(toolError(() => open(join(root, 'sub'))).code).toBe('git-failed');
+  });
+
+  it('does not let the repository move its working tree', () => {
+    const root = repository();
+    git(root, 'config', 'core.worktree', tree());
+
+    expect(toolError(() => open(root)).code).toBe('git-failed');
+  });
+
+  it('stops without git', () => {
+    const root = repository();
+
+    expect(toolError(() => open(root, { PATH: tree() })).code).toBe('git-missing');
+  });
+
+  it('does not look for git in relative entries of PATH', () => {
+    const root = repository();
+    const bin = tree();
+    script(bin, 'git', 'exit 1');
+    const path = ['', relative(process.cwd(), bin)].join(delimiter);
+
+    expect(toolError(() => open(root, { PATH: path })).code).toBe('git-missing');
+  });
+
+  it('refuses a git inside the repository', () => {
+    const trace = join(tree(), 'trace');
+    const root = repository({ 'sub/file': 'x' });
+    const planted = script(root, 'bin/git', `echo ran >> '${trace}'`);
+    const outside = tree();
+    link(planted, outside, 'git');
+    const real = script(tree(), 'git', `echo ran >> '${trace}'`);
+    link(real, root, 'links/git');
+
+    for (const first of [join(root, 'bin'), outside, join(root, 'links')]) {
+      const path = [first, process.env['PATH']].join(delimiter);
+      expect(toolError(() => open(join(root, 'sub'), { PATH: path })).code).toBe('untrusted-git');
+    }
+    expect(existsSync(trace)).toBe(false);
+  });
+});
+
+describe('a repository', () => {
+  it('reads a file of the root at a commit', () => {
+    const root = repository({ 'REVIEW.md': 'committed\r\n' });
+    const commit = head(root);
+    writeFileSync(join(root, 'REVIEW.md'), 'changed');
+
+    const read = open(root).rootFile(commit, 'REVIEW.md');
+    expect(Buffer.from(read ?? []).toString()).toBe('committed\r\n');
+  });
+
+  it('tells a missing file from a failed read', () => {
+    const root = repository({ 'REVIEW.md/file': 'x' });
+    const repo = open(root);
+    expect(repo.rootFile(head(root), 'NOPE.md')).toBeNull();
+    expect(repo.rootFile(head(root), 'REVIEW.md')).toBeNull();
+
+    const clone = hollowClone({ 'REVIEW.md': 'x' });
+    const hollow = open(clone);
+    expect(toolError(() => hollow.rootFile(head(clone), 'REVIEW.md')).code).toBe('git-failed');
+  });
+
+  it('matches names exactly', () => {
+    const root = repository({ 'REVIEW.md': 'x' });
+
+    expect(open(root).rootFile(head(root), 'review.md')).toBeNull();
+  });
+
+  it('resolves a ref to its commit, or to nothing', () => {
+    const root = repository();
+    const repo = open(root);
+
+    expect(repo.resolve('main')).toBe(head(root));
+    expect(repo.resolve('nope')).toBeNull();
+    expect(repo.resolve('HEAD^{tree}')).toBeNull();
+    expect(repo.resolve('0'.repeat(40))).toBeNull();
+  });
+
+  it('stops when a ref names a commit that cannot be read', () => {
+    const root = repository();
+    const commit = head(root);
+    rmSync(join(root, '.git', 'objects', commit.slice(0, 2), commit.slice(2)));
+
+    expect(toolError(() => open(root).resolve('HEAD')).code).toBe('git-failed');
+  });
+
+  it('does not read an option from a ref', () => {
+    expect(open(repository()).resolve('--all')).toBeNull();
+  });
+
+  it('gives the user name, or nothing when it is not set', () => {
+    const root = repository();
+    expect(open(root).userName()).toBeNull();
+
+    git(root, 'config', 'user.name', 'Jane Doe');
+    expect(open(root).userName()).toBe('Jane Doe');
+  });
+
+  it('runs nothing the repository configures', () => {
+    const trace = join(tree(), 'trace');
+    const spy = script(tree(), 'spy', `echo "$0 $*" >> '${trace}'`);
+    const clone = hollowClone({ 'REVIEW.md': 'x', '.gitattributes': '*.md diff=spy\n' });
+    git(clone, 'config', 'diff.spy.textconv', spy);
+    git(clone, 'config', 'core.fsmonitor', spy);
+    git(clone, 'config', 'core.hooksPath', join(spy, '..'));
+    git(clone, 'config', 'core.pager', spy);
+    // What a lazy fetch of a missing object would start.
+    git(clone, 'config', 'remote.origin.uploadpack', `'${spy}'; git-upload-pack`);
+
+    const repo = open(clone);
+    const commit = repo.resolve('HEAD') ?? '';
+    repo.hasRemote();
+    repo.userName();
+    expect(() => repo.rootFile(commit, 'REVIEW.md')).toThrow();
+
+    expect(existsSync(trace)).toBe(false);
+  });
+
+  it('calls git only as the core allows', () => {
+    const root = repository({ 'REVIEW.md': 'x' });
+    const log = join(tree(), 'log');
+    const real = (process.env['PATH'] ?? '')
+      .split(delimiter)
+      .map((entry) => join(entry, 'git'))
+      .find((file) => existsSync(file));
+    const bin = tree();
+    script(
+      bin,
+      'git',
+      `echo "$* [$(env | grep '^GIT_NO_\\|^GIT_DIR=' | tr '\\n' ' ')]" >> '${log}'\nexec '${real ?? ''}' "$@"`,
+    );
+
+    const repo = open(root, {
+      PATH: [bin, process.env['PATH']].join(delimiter),
+      GIT_DIR: join(root, '.git'),
+    });
+    repo.hasRemote();
+    repo.userName();
+    repo.rootFile(repo.resolve('HEAD') ?? '', 'REVIEW.md');
+
+    const common =
+      '--no-pager --no-optional-locks -c core.fsmonitor=false -c core.hooksPath=/dev/null';
+    const show = 'show --no-textconv --no-ext-diff --no-color --no-show-signature';
+    const commit = head(root);
+    const calls = [
+      'rev-parse --show-toplevel',
+      'rev-parse --remotes',
+      'config user.name',
+      'rev-parse --verify --quiet --end-of-options HEAD^{commit}',
+      `${show} ${commit}:`,
+      `${show} ${commit}:REVIEW.md`,
+    ];
+    expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(
+      calls.map((call) => `${common} ${call} [GIT_NO_LAZY_FETCH=1 ]`),
+    );
+  });
+
+  it('ignores inherited GIT_ variables', () => {
+    const root = repository();
+    const other = repository({ file: 'x' });
+    const repo = open(root, { GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other });
+
+    expect(repo.root).toBe(realpathSync.native(root));
+    expect(repo.resolve('HEAD')).toBe(head(root));
+  });
+});
+
+describe('trustedRevision', () => {
+  /** A clone of a repository whose second commit is local only. */
+  function cloned(): { root: string; upstream: string; local: string } {
+    const source = repository();
+    const root = join(tree(), 'clone');
+    git(source, 'clone', '--quiet', source, root);
+    git(root, 'commit', '--quiet', '--allow-empty', '--message=second');
+    return { root, upstream: head(source), local: head(root) };
+  }
+
+  it('takes the base ref when one is set', () => {
+    const { root, local } = cloned();
+
+    expect(trustedRevision(open(root), 'main')).toEqual({ basis: 'base-ref', commit: local });
+  });
+
+  it('has none when the base ref does not resolve', () => {
+    expect(trustedRevision(open(repository()), 'nope')).toEqual({ basis: 'none', commit: null });
+  });
+
+  it('takes origin/HEAD with a remote', () => {
+    const { root, upstream } = cloned();
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'origin-head', commit: upstream });
+  });
+
+  it('has none with a remote whose origin/HEAD is unknown', () => {
+    const { root } = cloned();
+    git(root, 'remote', 'set-head', 'origin', '--delete');
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'none', commit: null });
+  });
+
+  it('takes HEAD without a remote', () => {
+    const root = repository();
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'head', commit: head(root) });
+  });
+
+  it('has none without a commit', () => {
+    const root = tree();
+    git(root, 'init', '--quiet');
+
+    expect(trustedRevision(open(root), null)).toEqual({ basis: 'none', commit: null });
+  });
+
+  it('is the working tree without version control', () => {
+    expect(trustedRevision(open(tree()), null)).toEqual({ basis: 'working-tree', commit: null });
+  });
+});

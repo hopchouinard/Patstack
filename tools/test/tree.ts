@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -25,6 +26,35 @@ export function tree(files: Record<string, string> = {}): string {
 export function link(target: string, root: string, path: string): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   symlinkSync(target, join(root, path));
+}
+
+/** Runs Git with a fixed identity and without the user's configuration. */
+export function git(root: string, ...args: string[]): string {
+  // Also without an inherited GIT_DIR, which would point a test at a real repository.
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
+  return execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...Object.fromEntries(inherited),
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_AUTHOR_NAME: 'Jane Doe',
+      GIT_AUTHOR_EMAIL: 'jane@example.com',
+      GIT_COMMITTER_NAME: 'Jane Doe',
+      GIT_COMMITTER_EMAIL: 'jane@example.com',
+    },
+  });
+}
+
+/** A tree that is a repository with one commit on `main`. */
+export function repository(files: Record<string, string> = {}): string {
+  const root = tree(files);
+  git(root, 'init', '--quiet', '--initial-branch=main');
+  git(root, 'add', '--all');
+  git(root, 'commit', '--quiet', '--allow-empty', '--message=first');
+  return root;
 }
 
 export function toolError(run: () => unknown): ToolError {
