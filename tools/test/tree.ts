@@ -15,11 +15,16 @@ afterEach(() => {
 export function tree(files: Record<string, string> = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'patstack-'));
   made.push(root);
+  write(root, files);
+  return root;
+}
+
+/** Writes files under `root`, with the directories above them. */
+export function write(root: string, files: Record<string, string>): void {
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
   }
-  return root;
 }
 
 /** A symbolic link at `path` under `root`, with the directories above it. */

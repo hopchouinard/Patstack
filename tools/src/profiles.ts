@@ -55,7 +55,7 @@ interface Listing {
 }
 
 /** A directory's real path and names, or `null` when either cannot be had, nor its entries. */
-function list(dir: string): Listing | null {
+export function list(dir: string): Listing | null {
   try {
     accessSync(dir, constants.X_OK);
     // A link may be followed to a directory and still not be readable as a link.
