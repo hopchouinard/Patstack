@@ -22,6 +22,7 @@ export interface ParsedDocument {
   headings: Heading[];
   rules: Rule[];
   records: RecordBlock[];
+  itemLines: { first: number; last: number }[]; // the lines of each rule and decision block
   grammarViolations: Violation[]; // CHK-019
   labelViolations: Violation[]; // CHK-023
 }
@@ -58,6 +59,7 @@ interface Block {
   isItem: boolean;
   lines: string[]; // trimmed, without the list markers that start the first one
   line: number;
+  last: number; // the last line with text
   afterBlank: boolean;
   isBreak: boolean; // "- - -" separates items, as "---" does
   cutsItem: boolean; // a marker alone on its line, directly below the text of an item
@@ -98,6 +100,7 @@ export function parseDocument(bytes: Uint8Array): ParsedDocument {
     headings: [],
     rules: [],
     records: [],
+    itemLines: [],
     grammarViolations: [],
     labelViolations: [],
   };
@@ -142,7 +145,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
     );
   };
 
-  const endItem = ({ isBreak, cutsItem, line }: Block, text: string): void => {
+  const endItem = ({ isBreak, cutsItem, line, last }: Block, text: string): void => {
     const attempted = ATTEMPTED_LABEL.test(text);
     if (!isBreak && (text === '' || (cutsItem && !attempted))) {
       // Such as "80." at the start of a wrapped line, which cuts the rule above it short.
@@ -155,6 +158,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
       if (label) {
         const { id, kw, text: rest } = label as { id: string; kw: string; text: string };
         result.rules.push({ id, keyword: kw, text: rest, line });
+        result.itemLines.push({ first: line, last });
       } else {
         result.labelViolations.push(violation('rule-label', `malformed rule label: ${text}`, line));
       }
@@ -186,9 +190,18 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
       const isBreak = BREAK.test(line);
       const cutsItem = text === '' && inItem && !isEmpty && block?.afterBlank === false;
       endBlock();
-      block = { isItem: true, lines: [text], line: number, afterBlank: false, isBreak, cutsItem };
+      block = {
+        isItem: true,
+        lines: [text],
+        line: number,
+        last: number,
+        afterBlank: false,
+        isBreak,
+        cutsItem,
+      };
     } else if (block && (indented || !block.afterBlank)) {
       block.lines.push(isEmpty ? text : line.trim());
+      block.last = number;
       block.afterBlank = false;
     } else {
       endBlock();
@@ -196,6 +209,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
         isItem: false,
         lines: [text],
         line: number,
+        last: number,
         afterBlank: false,
         isBreak: false,
         cutsItem: false,
@@ -222,6 +236,7 @@ function scanBody(result: ParsedDocument, lines: string[], firstLine: number): v
       }
       if (fence.content) {
         result.records.push({ text: fence.content.join('\n'), line: fence.line + 1 });
+        result.itemLines.push({ first: fence.line, last: number });
       }
       fence = null;
       continue;
