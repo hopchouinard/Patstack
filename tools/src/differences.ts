@@ -54,7 +54,10 @@ function exact(source: string): string {
   if (!parts) return `as written ${source}`; // hexadecimal or octal
   const [, sign, whole = '', fraction = '', exponent = '0'] = parts;
   const digits = (whole + fraction).replace(/^0+/, '');
-  const significant = digits.replace(/0+$/, '');
+  // Not `/0+$/`, which takes quadratic time over a long run of zeros inside the number.
+  let end = digits.length;
+  while (digits[end - 1] === '0') end -= 1;
+  const significant = digits.slice(0, end);
   if (significant === '') return '0';
   const power = BigInt(exponent) + BigInt(digits.length - significant.length - fraction.length);
   return `${sign === '-' ? '-' : ''}${significant}e${String(power)}`;
@@ -86,7 +89,7 @@ function entries(text: string): Map<string, string> {
 
 // What `text` must not hold as it is: it would break, hide or reorder the line on a screen. The
 // backslash is escaped too, so that no name can spell an escape.
-const UNPRINTABLE = /[\\\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const UNPRINTABLE = /[\\\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu;
 
 const visible = (line: string): string =>
   line.replace(UNPRINTABLE, (char) =>
@@ -172,11 +175,14 @@ function sections(
     } else if (id !== undefined && shared.has(id)) {
       if (!run) section.push((run = []));
       run.push(id);
-      run.sort(byCodePoint);
     } else if (!inItems.has(number) && !/^[ \t]*$/.test(line)) {
       section.push(line);
       run = null;
     }
+  }
+  // Once each run is complete: sorting at every item would take quadratic time.
+  for (const parts of all.values()) {
+    for (const part of parts) if (Array.isArray(part)) part.sort(byCodePoint);
   }
   return all;
 }

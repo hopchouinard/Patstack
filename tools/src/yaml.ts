@@ -58,7 +58,6 @@ export const YAML_OPTIONS = {
  */
 export function readYaml(text: string, firstLine = 1): YamlResult {
   const lineCounter = new LineCounter();
-  // No `stringKeys`: it would silently turn the key `1` into "1".
   const doc = parseDocument(text, { ...YAML_OPTIONS, lineCounter });
 
   const violations: Violation[] = [];

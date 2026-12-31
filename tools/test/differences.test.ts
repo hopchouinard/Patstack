@@ -237,6 +237,7 @@ describe('differences between two versions', () => {
   it.each([
     ['a newline', '"x-a added\\nrepo:REVIEW.md: b"', 'x-a added\\u{a}repo:REVIEW.md: b'],
     ['a terminal escape', '"x-\\e[2K\\r"', 'x-\\u{1b}[2K\\u{d}'],
+    ['an unpaired surrogate', '"x-\\uD800\u{1F600}"', 'x-\\u{d800}\u{1F600}'],
   ])('writes %s in a key visibly', (_, key, written) => {
     const [found] = compare(source(''), source('', [...FRONT, `${key}: 1`]));
     expect(found?.text).toBe(`repo:REVIEW.md: front matter ${written} added`);
@@ -346,6 +347,18 @@ describe('differences between two versions', () => {
     for (const line of ['REV-001', '["REV-001"]']) {
       expect(lines(source(`a\n${one}`), source(`${one}\n\na\n\n${line}`))).toEqual(moved);
     }
+  });
+
+  // Within the normal timeout of a test: the working tree must not be able to stall the list.
+  it('compares a long run of zeros in linear time', () => {
+    const long = `0.1${'0'.repeat(200_000)}1`;
+    expect(lines(front('0.1'), front(long))).toEqual(['repo:REVIEW.md: front matter x-a changed']);
+    expect(lines(valued('0.1'), valued(long))).toEqual(['repo:REVIEW.md: REV-001 changed']);
+  });
+
+  it('compares a long run of rules without sorting it at every rule', () => {
+    const rules = Array.from({ length: 10_000 }, (_, i) => rule(`REV-${String(i + 1000)}`));
+    expect(lines(source(rules.join('\n')), source(rules.toReversed().join('\n')))).toEqual([]);
   });
 
   it('orders them', () => {
