@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkDocument, isEffective, readDocument, readRecord } from './checks/document.ts';
 import { ToolError } from './errors.ts';
+import { isMarkdown } from './grammar.ts';
 import { keepOutside, location, type ResolvedRoots } from './location.ts';
 import { documentNames, scanProfiles } from './profiles.ts';
 
@@ -26,7 +27,10 @@ function unseen({ user, repo }: ResolvedRoots): string[] {
     if (scope === 'team') return [];
     if (reason === 'unlistable') throw new ToolError('usage', `${token} cannot be listed`);
     // A misnamed file is read below, to name what it fails; resolving the roots refused dead links.
-    return reason === 'misnamed' || reason === 'dead-link' ? [] : [`${token} ${PROBLEMS[reason]}`];
+    if (reason === 'misnamed' || reason === 'dead-link') return [];
+    // A directory with the name of a Markdown file is left unsaid here.
+    if (reason === 'not-a-profile-id' && isMarkdown(token)) return [];
+    return [`${token} ${PROBLEMS[reason]}`];
   });
 }
 

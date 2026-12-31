@@ -49,11 +49,17 @@ function examine(path: string): Kind {
   }
 }
 
-/** The names in a directory, or `null` when it cannot be listed or its entries examined. */
-function list(dir: string): string[] | null {
+interface Listing {
+  real: string;
+  names: string[];
+}
+
+/** A directory's real path and names, or `null` when either cannot be had, nor its entries. */
+function list(dir: string): Listing | null {
   try {
     accessSync(dir, constants.X_OK);
-    return readdirSync(dir).sort();
+    // A link may be followed to a directory and still not be readable as a link.
+    return { real: realpathSync.native(dir), names: readdirSync(dir).sort() };
   } catch {
     return null;
   }
@@ -79,10 +85,13 @@ function isBaselineName(name: string): boolean {
 export function documentNames(dir: string, listed: string[], repo: string | null): string[] {
   return listed.filter((name) => {
     const path = join(dir, name);
-    return (
-      isDocument(name) &&
-      (examine(path) !== 'directory' || (repo !== null && leadsInside(repo, path)))
-    );
+    if (!isDocument(name)) return false;
+    if (examine(path) !== 'directory') return true;
+    try {
+      return repo !== null && leadsInside(repo, path);
+    } catch {
+      return true; // where it leads cannot be told: for the reader to refuse, too
+    }
   });
 }
 
@@ -104,56 +113,66 @@ export function surveyProfiles(
     problems.push({ scope, reason, token });
   };
 
-  /** Containment comes before reading (PS-KNR-014). */
-  const escapesAt = (path: string, token: string): boolean => {
-    if (repo === null || !leadsInside(repo, path)) return false;
-    escapes.push(token);
-    escaped.push(path);
+  /**
+   * Containment comes before reading (PS-KNR-014): whether `path` is not to be looked into,
+   * because it leads into the repository or a link on the way cannot be read.
+   */
+  const barred = (path: string, scope: ProfileProblem['scope'], token: string): boolean => {
+    if (repo === null) return false;
+    try {
+      if (!leadsInside(repo, path)) return false;
+      escapes.push(token);
+      escaped.push(path);
+    } catch {
+      report(scope, 'unlistable', token);
+    }
     return true;
   };
 
   /** The names of a directory that may be absent; a file in its place holds nothing. */
   const open = (path: string, scope: ProfileProblem['scope'], token: string): string[] => {
-    if (escapesAt(path, token)) return [];
+    if (barred(path, scope, token)) return [];
     const kind = examine(path);
     if (kind === 'absent' || kind === 'file') return [];
-    const names = kind === 'directory' ? list(path) : null;
-    if (names === null) report(scope, kind === 'directory' ? 'unlistable' : kind, token);
-    return names ?? [];
+    const listing = kind === 'directory' ? list(path) : null;
+    if (listing === null) report(scope, kind === 'directory' ? 'unlistable' : kind, token);
+    return listing?.names ?? [];
   };
 
-  const profile = (scope: Profile['scope'], id: string, dir: string, listed: string[]): void => {
+  const profile = (scope: Profile['scope'], id: string, dir: string, listing: Listing): void => {
     const files: ProfileFile[] = [];
-    for (const name of documentNames(dir, listed, repo)) {
+    for (const name of documentNames(dir, listing.names, repo)) {
       const { token } = location(scope, id, name);
       if (isBaselineName(name)) files.push({ token, path: join(dir, name), name });
       // A team profile is read for the declared types alone (section 3.2 rule 3).
       else if (scope === 'organization') report(scope, 'misnamed', token);
     }
-    profiles.push({ scope, id, path: realpathSync.native(dir), files });
+    profiles.push({ scope, id, path: listing.real, files });
   };
 
   /** An entry of `profiles/organization/` or `profiles/team/`. */
   const entry = (scope: Profile['scope'], level: string, name: string): void => {
     const path = join(level, name);
     const { token } = location('user', null, `profiles/${scope}/${name}`);
-    if (escapesAt(path, token)) return;
     const kind = examine(path);
-    // An entry with the name of a Markdown file is never a profile (section 3.2 rule 9).
+    // With the name of a Markdown file, a directory is no profile (section 3.2 rule 2), and
+    // anything else is a file that is never read, wherever it leads (rules 6 and 9).
     if (isMarkdown(name)) {
-      if (kind !== 'directory' && scope === 'organization' && isDocument(name)) {
-        report(scope, 'misplaced', token);
-      }
-    } else if (kind === 'dead-link' || kind === 'unlistable') {
+      if (kind === 'directory') report(scope, 'not-a-profile-id', token);
+      else if (scope === 'organization' && isDocument(name)) report(scope, 'misplaced', token);
+      return;
+    }
+    if (barred(path, scope, token)) return;
+    if (kind === 'dead-link' || kind === 'unlistable') {
       report(scope, kind, token);
     } else if (kind === 'directory') {
       if (!hasForm('kebab-id', name)) {
         report(scope, 'not-a-profile-id', token);
         return;
       }
-      const listed = list(path);
-      if (listed === null) report(scope, 'unlistable', token);
-      else profile(scope, name, path, listed);
+      const listing = list(path);
+      if (listing === null) report(scope, 'unlistable', token);
+      else profile(scope, name, path, listing);
     }
   };
 

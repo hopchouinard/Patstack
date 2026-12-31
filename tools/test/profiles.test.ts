@@ -1,8 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { chmodSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadBaselines } from '../src/baselines.ts';
-import { leadsInside, resolveRoots } from '../src/location.ts';
+import { keepOutside, leadsInside, linksFollowed, resolveRoots } from '../src/location.ts';
 import { scanProfiles, type ProfileProblem, type ProfileScan } from '../src/profiles.ts';
 import { link, toolError, tree } from './tree.ts';
 
@@ -118,7 +119,6 @@ describe('scanProfiles', () => {
       [`${ORG}/README.md`]: '',
       [`${ORG}/.REVIEW.md`]: '',
       [`${ORG}/notes.txt`]: '',
-      [`${ORG}/old.md/x`]: '',
       [`${TEAM}/REVIEW.md`]: '',
     });
     expect(found).toEqual({
@@ -191,6 +191,108 @@ describe('scanProfiles', () => {
     );
   });
 
+  it.each(['organization', 'team'] as const)(
+    'reports a directory with the name of a Markdown file: %s',
+    (scope) => {
+      const elsewhere = tree({ 'REVIEW.md': '' });
+      const user = tree({
+        [`profiles/${scope}/acme.md/REVIEW.md`]: '',
+        [`profiles/${scope}/README.markdown/x`]: '',
+      });
+      link(elsewhere, user, `profiles/${scope}/linked.MD`);
+      const expected = {
+        ...NOTHING,
+        problems: ['README.markdown', 'acme.md', 'linked.MD'].map((name) =>
+          problem(scope, 'not-a-profile-id', `user:profiles/${scope}/${name}`),
+        ),
+      };
+      expect(scanProfiles(user, null)).toEqual(expected);
+      if (process.getuid?.() !== 0) {
+        expect(closed(user, `profiles/${scope}/acme.md`)).toEqual(expected);
+      }
+    },
+  );
+
+  // Such an entry is a file, never read, so where it leads is not asked (rules 6 and 9).
+  it.each(['organization', 'team'] as const)(
+    'asks nothing of where a Markdown entry of the %s level leads',
+    (scope) => {
+      const repo = tree({ 'policy.md': '' });
+      const user = tree();
+      for (const [name, target] of [
+        ['notes.md', 'policy.md'],
+        ['DEAD.md', 'gone'],
+        ['README.md', 'policy.md'],
+        ['CHANGELOG.md', 'gone'],
+      ] as const) {
+        link(join(repo, target), user, `profiles/${scope}/${name}`);
+      }
+      const misplaced = ['DEAD.md', 'notes.md'].map((name) =>
+        problem('organization', 'misplaced', `user:${ORG}/${name}`),
+      );
+      expect(scanProfiles(user, repo)).toEqual({
+        ...NOTHING,
+        problems: scope === 'organization' ? misplaced : [],
+      });
+      expect(resolveRoots({ repoRoot: repo, userRoot: user }).profiles).toEqual([]);
+    },
+  );
+
+  // Only macOS gives a link a mode that keeps it from being read.
+  describe.runIf(process.platform === 'darwin' && process.getuid?.() !== 0)(
+    'a link that cannot be read',
+    () => {
+      const seal = (...paths: string[]): void => {
+        for (const path of paths) execFileSync('chmod', ['-h', '000', path]);
+      };
+
+      it.each([false, true])('is unlistable, and the scan goes on: repository %s', (versioned) => {
+        const repo = versioned ? tree() : null;
+        const outside = tree({ 'REVIEW.md': '' });
+        const user = tree({ [`${ORG}/acme/REVIEW.md`]: '' });
+        link(outside, user, `${ORG}/closed`);
+        link(outside, user, `${ORG}/acme/SECURITY.md`);
+        link(outside, user, `${TEAM}/web`);
+        seal(
+          join(user, ORG, 'closed'),
+          join(user, ORG, 'acme/SECURITY.md'),
+          join(user, TEAM, 'web'),
+        );
+        const found = scanProfiles(user, repo);
+        expect(found.problems).toEqual([
+          problem('organization', 'unlistable', `user:${ORG}/closed`),
+          problem('team', 'unlistable', `user:${TEAM}/web`),
+        ]);
+        expect(found.escapes).toEqual([]);
+        expect(found.profiles.map(({ id }) => id)).toEqual(['acme']);
+      });
+
+      it.each([false, true])('is unlistable at a level: repository %s', (versioned) => {
+        const outside = tree({ 'acme/REVIEW.md': '' });
+        const user = tree();
+        link(outside, user, ORG);
+        seal(join(user, ORG));
+        expect(scanProfiles(user, versioned ? tree() : null)).toEqual({
+          ...NOTHING,
+          problems: [problem('organization', 'unlistable', `user:${ORG}`)],
+        });
+      });
+
+      it('is never taken for an ordinary name where containment is asked', () => {
+        const repo = tree();
+        const outer = tree();
+        link(repo, outer, 'in');
+        const path = join(outer, 'in');
+        seal(path);
+        expect(() => leadsInside(repo, path)).toThrow('EACCES');
+        expect(() => linksFollowed(path)).toThrow('EACCES');
+        expect(() => {
+          keepOutside(repo, path);
+        }).toThrow('EACCES');
+      });
+    },
+  );
+
   it('keeps a baseline file that cannot be read, for its reader to report', () => {
     const user = tree();
     link('gone', user, `${ORG}/acme/REVIEW.md`);
@@ -226,12 +328,9 @@ describe('scanProfiles', () => {
     link(join(repo, 'policy'), user, `profiles/${level}/direct`);
     link(join(repo, 'shared'), user, `profiles/${level}/through`);
     link(join(repo, 'gone'), user, `profiles/${level}/dead`);
-    link(join(repo, 'policy/REVIEW.md'), user, `profiles/${level}/file.md`);
     expect(scanProfiles(user, repo)).toEqual({
       ...NOTHING,
-      escapes: ['dead', 'direct', 'file.md', 'through'].map(
-        (name) => `user:profiles/${level}/${name}`,
-      ),
+      escapes: ['dead', 'direct', 'through'].map((name) => `user:profiles/${level}/${name}`),
     });
   });
 
