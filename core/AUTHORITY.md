@@ -265,7 +265,7 @@ The finding codes below are owned here. Their severities are fixed and enforced 
 | `provisional-unconfirmed` | Provisional content in a non-interactive run, reported once (PS-AUT-007). | `warning` |
 | `no-trusted-revision` | A non-interactive run in a repository that has a remote but no determinable trusted revision; `discover` is then `blocked`, and the evidence names `PATSTACK_BASE_REF` (PS-AUT-007). | `blocking` |
 | `effects-exceeded` | An effect of `execute` beyond the manifest's `effects` without an approved escalation (PS-EXE-006). | `blocking` |
-| `context-in-repository` | The user root, a profile directory or the run report path resolves inside the repository; `discover` is then `blocked` (PS-KNR-014). | `blocking` |
+| `context-in-repository` | The user root, a profile directory, a user contract or baseline file that discovery reads, or the run report path leads into the repository, or through a link inside it; `discover` is then `blocked` (PS-KNR-014). | `blocking` |
 | `organization-baseline-invalid` | An installed organization baseline that cannot be read or fails validation, a misnamed Markdown file in an organization profile, a misplaced one directly in `profiles/organization/`, an organization profile directory whose name is not a profile id, or a directory that may hold such a baseline and cannot be listed; `discover` is then `blocked` (PS-KNR-053). | `blocking` |
 
 ### 15.2 Conflict findings

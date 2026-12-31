@@ -313,6 +313,8 @@ Installed profiles replace the reference standard; they do not outrank it. A ref
 
 **PS-KNR-012** [trace] When any organization or team profile provides a baseline for a contract type, the skill's reference standard for that type MUST NOT be loaded.
 
+A declared reference standard that is misnamed, or that would be loaded and is missing or leads out of the package, is reported as `invalid-source/schema-invalid`, is not read and not listed in `sources`, and the run continues.
+
 An organization baseline of a contract type the manifest does not declare is loaded (PS-KNR-001) and constrains the run without entering topic resolution. This is how a mandate such as "never log secrets" in an organization `SECURITY.md` reaches a skill that declares only `review`.
 
 **PS-KNR-016** [trace] For an organization baseline whose contract type the manifest does not declare, only its `must` items MUST be effective; they constrain `execute`, resolve no topics and trigger no questions.
