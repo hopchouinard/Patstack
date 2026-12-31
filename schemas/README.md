@@ -24,7 +24,7 @@ This directory holds the JSON Schemas of Pat Stack core 0.1 and the fixtures tha
 
 | File | `$id` | Schema tag (`patstack`) | Validates | Semantics owned by | Proposed in |
 |---|---|---|---|---|---|
-| `common.schema.json` | `urn:patstack:schema:common:0.1` | (none) | Nothing by itself: `$defs` only | `core/GLOSSARY.md` lists the same values in prose (PS-GEN-005) | (none) |
+| `common.schema.json` | `urn:patstack:schema:common:0.1` | (none) | Nothing by itself: `$defs` only | `core/GLOSSARY.md` lists the same values in prose (PS-GEN-005) | ADR-0007, ADR-0021, ADR-0022, ADR-0023 |
 | `skill-manifest.schema.json` | `urn:patstack:schema:skill-manifest:0.1` | `skill-manifest/0.1` | A skill manifest (`patstack.yaml`) | `core/SKILL-PACKAGE.md` (PS-PKG-002) | (none) |
 | `contract.schema.json` | `urn:patstack:schema:contract:0.1` | `contract/0.1` | The front matter of an information contract | `core/INFORMATION-CONTRACTS.md` (PS-CNT-001) | (none) |
 | `baseline.schema.json` | `urn:patstack:schema:baseline:0.1` | `baseline/0.1` | The front matter of a baseline (profile baseline or reference standard) | `core/INFORMATION-CONTRACTS.md` (PS-CNT-008) | (none) |

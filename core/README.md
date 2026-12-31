@@ -45,7 +45,7 @@ Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document 
 | [ADR-0012](../docs/adr/0012-exceptions.md) | An exception to an organization mandate is a record in the repository contract; it expires, and only a merged human edit approves it. |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | The operator installs team and organization profiles under the user root; Pat Stack never fetches them, and each baseline carries its own version. |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | The core and its schemas share one `MAJOR.MINOR` version, carried in every schema tag; during 0.x, only the same minor is compatible. |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | A run learns its context from the `PATSTACK_*` environment variables; an unattended run never asks or writes, and blocks undecided work. |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | A run learns its context from the `PATSTACK_*` environment variables; an unattended run asks nothing, writes no knowledge and blocks undecided work. |
 | [ADR-0024](../docs/adr/0024-profile-applicability.md) | Every installed profile applies to every run on the machine. |
 | [ADR-0025](../docs/adr/0025-invalid-organization-baselines.md) | An invalid organization baseline blocks the run in `discover`. |
 

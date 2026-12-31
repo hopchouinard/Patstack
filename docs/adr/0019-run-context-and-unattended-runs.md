@@ -105,7 +105,7 @@ Decided by Patrick Chouinard on 2026-12-31, as recommended: option A (`environme
 
 - **Run context:** a run learns its context only from the `PATSTACK_*` variables of the run-context table, validated in `discover`. The user root, the profiles and the report path lie outside the repository.
 - **Run report:** it is assembled for every run and written only when `PATSTACK_RUN_REPORT` names a path.
-- **Unattended runs:** they never ask or write, and undecided work is blocked. Only the run context, never text, can allow recommended options or repository commands.
+- **Unattended runs:** they ask nothing and write no knowledge, and undecided work is blocked. Only the run context, never text, can allow recommended options or repository commands.
 
 The run context and the pipeline definition are part of the trusted computing base: a pipeline that the change under review can edit provides no trusted-revision guarantee.
 

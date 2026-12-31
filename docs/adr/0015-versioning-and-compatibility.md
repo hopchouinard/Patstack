@@ -127,10 +127,11 @@ Option A. There is one number to check, and requiring an exact minor during 0.x 
 Decided by Patrick Chouinard on 2026-12-31, as recommended: option A (`single-core-version`), which answers Q7:
 
 - **Version:** the core and its schemas share one `MAJOR.MINOR` core version, carried in every schema tag. Skills and baselines keep SemVer versions of their own.
-- **Compatibility:** during 0.x, a document is compatible only with a core of the same minor.
+- **Compatibility:** during 0.x, a document is compatible only with a core of the same minor. From 1.0 on, it is compatible with a core of the same major whose minor is not below the document's own.
+- **Core in force:** it is the version of the core instruction block the skill carries.
 - **Schema identifiers:** each `$id` is `urn:patstack:schema:<stem>:<core-version>`.
 
-The maintainer saw only options A and D as serious for now, and chose A knowing the upgrade trap described under Consequences.
+The question was put to the maintainer as a choice between options A and D, with the other options named and the upgrade trap under Consequences stated; the maintainer chose A.
 
 ## Consequences
 
