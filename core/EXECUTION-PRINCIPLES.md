@@ -110,8 +110,8 @@ Notes on the list:
 
 Notes on the conditions:
 
-- **The place.** The user root is the operator's: a repository cannot supply it (PS-KNR-014), and only the operator installs a program there. The search path is never used to find the tool, because a repository can influence it.
-- **The start.** As for every command, the argv is an array and the working directory is the repository root (section 6). The tool starts with the environment of the run unchanged, because it reads the run context itself, and an altered variable would describe another run (PS-KNR-013).
+- **The place.** A repository cannot supply the user root (PS-KNR-014), and the user root has to stay the operator's: whatever can write to it can replace the tool. The search path is never used to find the tool, because a repository can influence it.
+- **The start.** The user root and the evaluation date come from the run context, so the tool can be started only when `PATSTACK_HOME` and `PATSTACK_EVALUATION_DATE` are each unset or valid (PS-KNR-013); otherwise the agent follows the written procedure, which reports the invalid variable. As for every command, the argv is an array and the working directory is the repository root (section 6). The tool starts with the environment of the run unchanged, because it reads the run context itself, and an altered variable would describe another run (PS-KNR-013).
 - **One operation.** With any other argument, or in any other stage, the tool is a command that needs an approval (section 6).
 - **The result.** Exit `0` means that `discover` can complete, `1` that it is `blocked` or `failed`. The result stands as section 4 says. It covers steps 1 to 5 of the discovery order; the agent still asks the `patstack.provisional` question when the result calls for one, reads the documents it is to apply, and performs steps 6 and 7.
 - **No result.** A tool that the host refuses to start, that fails to start, or that a signal or a time limit ends has not exited `0` or `1`. The agent then follows the written procedure from its first step; it applies the same rules.

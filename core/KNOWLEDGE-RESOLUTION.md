@@ -135,7 +135,7 @@ The repository root is the version-control top-level directory of the working tr
 6. A Markdown file directly in `<user root>/profiles/organization/`, outside every profile directory, is misplaced: a file whose name ends in `.md` or `.markdown`, in any letter case, does not start with `.`, and whose lower-cased stem is not reserved. `REVIEW.md` there is misplaced; `README.md` is not. Its name and location alone decide; the file is not read and not listed in `sources`. An `invalid-source` finding coded `schema-invalid` names it in its evidence with a `user:` path token, and it blocks the run (PS-KNR-053). Other files there, and files directly in `profiles/team/`, are not consulted and not reported.
 7. When a finding names a file or subdirectory whose name holds a character the path token format does not allow, such as a space, that character is written as `_`.
 8. Every installed profile applies to every run on the machine (ADR-0024).
-9. A directory that does not exist holds nothing. One that exists and cannot be listed is another matter: the user root, `<user root>/profiles/`, `profiles/organization/`, `profiles/team/` or a profile directory. A symbolic link that leads nowhere, at the place of `profiles/` or of a directory below it in this list, counts as one that cannot be listed; among the entries of `profiles/organization/` and `profiles/team/`, one whose name starts with `.` or ends in `.md` or `.markdown`, in any letter case, is a file and does not. Nothing below it is looked for, and an `invalid-source` finding coded `schema-invalid` names it in its evidence, with a `user:` path token or, for the user root itself, as the user root. It also blocks the run (PS-KNR-053), because it may hold mandates that nobody can see, unless it is `profiles/team/` or a directory in it, which carries no mandate.
+9. A directory that does not exist holds nothing. One that exists and cannot be listed is another matter: the user root, `<user root>/profiles/`, `profiles/organization/`, `profiles/team/` or a profile directory. A symbolic link that leads nowhere, at the place of any directory in this list, counts as one that cannot be listed. That includes the user root, whether its path is the default or comes from `PATSTACK_HOME`: validation of the variable (section 1.2) does not reject such a link. But among the entries of `profiles/organization/` and `profiles/team/`, one whose name starts with `.` or ends in `.md` or `.markdown`, in any letter case, is treated as a file, not as a directory. Nothing below a directory that cannot be listed is looked for, and an `invalid-source` finding coded `schema-invalid` names the directory in its evidence, with a `user:` path token or, for the user root itself, as the user root. Such a directory also blocks the run (PS-KNR-053), because it may hold mandates that nobody can see, unless it is `profiles/team/` or a directory in it, which carries no mandate.
 
 **PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load.
 
@@ -206,6 +206,8 @@ Discovery never fetches, so "as known locally" means the state of the local clon
 
 For each repository discovery location (`<repo root>/<CONTRACT>.md` for each declared contract type), the document is read at the trusted revision with `show <rev>:<path>` and from the working tree as a file. Both are core reads, invoked so that no repository-configured pager, filter, hook or fsmonitor runs (PS-EXE-012). Each version is validated separately (section 7).
 
+Whether the trusted revision holds the document is read from the root of that revision, which `show <rev>:` lists. A name that is not in the list is absent at the revision, which is a fact. A list that cannot be shown, because its objects are not there, or a document that is listed and cannot be shown, is a failed read (section 6.1, rule 6).
+
 A `<CONTRACT>.md` in the working tree that is a symbolic link is not followed. Its text is the link's target, which is also what `show` returns for a link at the trusted revision; following it in the working tree alone would report a difference in every run. Such a file normally fails step 1 of the validation order. Links in the user root and in profiles are followed, within containment (section 4).
 
 ### 6.3 Listing differences
@@ -236,7 +238,7 @@ Every document read at a discovery location is validated before any of its items
 
 Validation runs the steps below in order and stops at the first failure. The code of the `invalid-source` finding is the code of that step.
 
-The file is read first. One that exists and cannot be read, a symbolic link that leads nowhere included, is an invalid source that fails before step 1, with the code `schema-invalid`; it is listed in `sources` with `valid: false`. It is never treated as absent.
+The file is read first. One that exists and cannot be read is an invalid source that fails before step 1, with the code `schema-invalid`; it is listed in `sources` with `valid: false` and never treated as absent. In the user root and in profiles, that includes a symbolic link that leads nowhere. A repository contract that is a symbolic link is read as its target text, wherever it leads (section 6.2), so it starts at step 1.
 
 | Step | What is checked | Code on failure |
 |---|---|---|
