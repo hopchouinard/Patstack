@@ -10,9 +10,9 @@ statement: >-
   A run learns its context from a fixed set of PATSTACK_* environment
   variables, validated in discover and contained outside the repository; the
   run report is always assembled and written only when PATSTACK_RUN_REPORT
-  names a path; and a non-interactive run never asks or writes, blocks
-  undecided work, and assumes recommended options or runs repository commands
-  only when the run context explicitly allows it.
+  names a path; and a non-interactive run never asks a question or writes
+  knowledge, blocks undecided work, and assumes recommended options or runs
+  repository commands only when the run context explicitly allows it.
 question: >-
   How does a run learn its context, where does the run report go, and what
   happens with no human present?
