@@ -250,7 +250,7 @@ In a repository whose approved `REVIEW.md` was edited and not committed, the end
 ```
 
 - `stage` says whether discovery is `completed`, `blocked` or `failed`, and `findings` says why. `stage`, `sources` and `findings` have the form of a run report, so an agent copies them.
-- `sources` lists every file that was read, with its trust and whether it is valid. A repository contract stands there twice when the working tree differs from the trusted revision, which is the reviewed state that `trusted_revision` names.
+- `sources` lists the manifest, the reference standards, contracts and baselines that were read, with the trust of each and whether it is valid. `SKILL.md` is read for the version of its core block and is not listed. A run stopped by its run context or by containment of the user root or the run report does not list the manifest either, which it reads for the mode alone. A repository contract stands there twice when the working tree differs from the trusted revision, which is the reviewed state that `trusted_revision` names.
 - `differences` lists what differs, and `question` is what the operator has to be asked: which version applies to this run. Each option carries the mode and the findings that hold only under it. The tool asks nothing itself.
 - `mode` is `null` when, and only when, there is a question. An unattended run gets no question: the trusted version applies, and a finding lists the differences.
 - `absent_contracts` lists the contract types that the skill consumes and that exist nowhere. A contract that exists in one of its two versions only, or that is invalid, is not absent.
@@ -283,11 +283,13 @@ When a skill behaves differently on two machines, run the same command on both, 
 patstack discover --skill <dir> --evaluation-date YYYY-MM-DD > here.json
 ```
 
-Copy one file across and compare them with `diff here.json there.json`. The `sources` show which installed profiles or contracts differ. Every organization baseline is listed with its version. Team baselines and the operator's own contracts are listed only for the contract types that the skill declares, because discovery reads no others.
+Copy one file across and compare them with `diff here.json there.json`. The `sources` show which installed profiles or contracts differ in version, status or validity. Equal `sources` do not mean equal inputs: `SKILL.md` is not among them, and a text changed without a new version does not show. Every organization baseline is listed with its version. Team baselines and the operator's own contracts are listed only for the contract types that the skill declares, because discovery reads no others.
 
 ### Installing it for agents
 
 An agent runs the tool without asking only when it is `<user root>/bin/patstack` (PS-EXE-050 in [EXECUTION-PRINCIPLES](../core/EXECUTION-PRINCIPLES.md)). Installing it there is the operator's act. It takes Git, Node 26 or later and pnpm.
+
+Run the three steps in one shell.
 
 1. Clone Pat Stack into the user root, and install what the tool needs:
 
@@ -295,25 +297,36 @@ An agent runs the tool without asking only when it is `<user root>/bin/patstack`
    root="${PATSTACK_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/patstack}"
    mkdir -p "$root/bin" "$root/lib"
    git clone https://github.com/hopchouinard/Patstack.git "$root/lib/patstack"
-   cd "$root/lib/patstack/tools"
-   pnpm install --prod --frozen-lockfile --ignore-workspace
+   (cd "$root/lib/patstack/tools" && pnpm install --prod --frozen-lockfile --ignore-workspace)
    ```
 
-2. Write the launcher, the file `bin/patstack` in the user root, with your own two absolute paths. `node -p process.execPath` prints the first one. Put quotation marks around a path that holds a space.
+2. Write the launcher, make it executable, and read what was written:
 
    ```sh
+   cat > "$root/bin/patstack" <<EOF
    #!/bin/sh
-   exec /absolute/path/to/node /absolute/path/to/lib/patstack/tools/src/cli.ts "$@"
+   exec "$(node -p process.execPath)" "$root/lib/patstack/tools/src/cli.ts" "\$@"
+   EOF
+   chmod +x "$root/bin/patstack"
+   cat "$root/bin/patstack"
    ```
 
-3. Make it executable, and try it in a repository:
+   The file has to hold two absolute paths of your machine, in this form:
+
+   ```text
+   #!/bin/sh
+   exec "/absolute/path/to/node" "/absolute/path/to/lib/patstack/tools/src/cli.ts" "$@"
+   ```
+
+3. Try it, with the package of a skill of yours and a repository that is not the clone:
 
    ```sh
-   chmod +x "$root/bin/patstack"
-   "$root/bin/patstack" discover --skill <dir> --evaluation-date "$(date -u +%F)"
+   skill=/absolute/path/to/a/skill
+   repo=/absolute/path/to/a/repository
+   "$root/bin/patstack" discover --skill "$skill" --repo "$repo" --evaluation-date "$(date -u +%F)"
    ```
 
-**You answer for that file.** An agent checks where the launcher lies, not what it starts. Both paths are absolute so that no `node` on the search path, which a repository can influence, is ever used. The launcher must not lead to a clone you work in: a branch under review there would decide how it is judged. The tool stops with `tool-in-repository` when it is asked about the repository that holds it, but that catches a mistake, not code that was altered.
+**You answer for that file.** An agent checks where the launcher lies, not what it starts. Both paths are absolute so that no `node` on the search path, which a repository can influence, is ever used. The launcher must not lead to a clone you work in: a branch under review there would decide how it is judged. The tool stops with `tool-in-repository` when its code lies in the directory of the repository it is asked about. That check compares directories, not repositories: it does not catch a linked worktree or another clone of the same repository, nor code that was altered.
 
 There is no installer and no update command. To update, pull in `lib/patstack` and install again. During core 0.x a skill, the profiles and the tool have to be of the same core version, so update them together.
 

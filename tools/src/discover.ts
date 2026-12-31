@@ -3,7 +3,7 @@
 // has to know is in the module it calls.
 
 import { readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { entries, isCalendarDate, list, type Mapping } from './checks/data.ts';
 import { isEffective, readRecord } from './checks/document.ts';
 import { primaryType } from './checks/report-lifecycle.ts';
@@ -13,7 +13,7 @@ import type { Difference } from './differences.ts';
 import { ToolError } from './errors.ts';
 import { openRepository, trustedRevision, type TrustedRevision } from './git.ts';
 import { loadDocument, type Loaded } from './loading.ts';
-import { inside, leadsInside, location, type Location } from './location.ts';
+import { inside, leadsInside, location, resolveRoot, type Location } from './location.ts';
 import {
   documentNames,
   examine,
@@ -134,16 +134,20 @@ function leavesPackage(skill: string, path: string): boolean {
   }
 }
 
-/** The manifest, or no document when the package has none, and the place that names it. */
+/**
+ * The manifest, or no document when the package has none, and the place that names it: by its id,
+ * else by the name of the package's directory, as it was `typed` when that is a name.
+ */
 function readManifest(
   skill: string,
+  typed: string,
   evaluationDate: string,
 ): { document: Loaded | null; place: Location; missing: string | null } {
   const name = 'patstack.yaml';
   const isId = (value: unknown): value is string => hasForm('kebab-id', value);
-  const directory = basename(resolve(skill));
+  const directory = [typed, skill].map((path) => basename(path)).find(isId);
   const placeOf = (id: string) => location('skill', id, name);
-  const place = placeOf(isId(directory) ? directory : 'unidentified');
+  const place = placeOf(directory ?? 'unidentified');
   const { path, missing } = packageFile(skill, name);
   if (path === null) return { document: null, place, missing };
   const read = loadDocument(readBytes(path), place, 'skill-manifest', evaluationDate);
@@ -175,7 +179,7 @@ const invalidSource = (code: string, summary: string, evidence: string[]): Findi
   evidence,
 });
 
-/** The finding of an invalid document; `version` says which one, where a path has two. */
+/** The finding of an invalid document; `version` says which one, where a path can have two. */
 function failureOf({ place, failure }: Loaded, version?: string): Finding[] {
   if (failure === null) return [];
   const { step, code, message, line } = failure;
@@ -267,14 +271,12 @@ function judgeProfiles(problems: ProfileProblem[], documents: Loaded[]): Finding
 
 /** What is wrong with the versions of the repository's contracts, once for each. */
 function invalidVersions(contracts: RepositoryContract[], { commit }: TrustedRevision): Finding[] {
-  return contracts.flatMap(({ trusted, provisional }) => {
-    const hasTwo = trusted !== null && provisional !== null;
-    const name = (version: string) => (hasTwo ? version : undefined);
-    return [
-      ...(trusted ? failureOf(trusted, name(`at the trusted revision ${commit ?? ''}`)) : []),
-      ...(provisional ? failureOf(provisional, name('in the working tree')) : []),
-    ];
-  });
+  // Without version control there is one version, which is trusted and needs no name.
+  const revision = commit === null ? undefined : `at the trusted revision ${commit}`;
+  return contracts.flatMap(({ trusted, provisional }) => [
+    ...(trusted ? failureOf(trusted, revision) : []),
+    ...(provisional ? failureOf(provisional, 'in the working tree') : []),
+  ]);
 }
 
 const NO_TRUSTED_REVISION: Finding = {
@@ -437,7 +439,9 @@ function judgeRepository(
 }
 
 export function discover(options: DiscoverOptions): DiscoverResult {
-  const { skill, evaluationDate, machine } = options;
+  const { evaluationDate, machine } = options;
+  // The real path, to which names can be joined: `join` drops a "link/.." without following it.
+  const skill = resolveRoot(options.skill);
   const repo = openRepository(options.repo, machine.env);
   const loaded: Loaded[] = [];
   const findings: Finding[] = [];
@@ -476,7 +480,7 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     throw new ToolError('date-mismatch', message);
   }
   // A run that stops here or at containment reads the manifest for its mode alone.
-  const { document, place, missing } = readManifest(skill, evaluationDate);
+  const { document, place, missing } = readManifest(skill, options.skill, evaluationDate);
   if (document?.failure === null) manifest = document.data;
   if (context === null) {
     findings.push(invalidSource('schema-invalid', 'The run context is invalid.', failures));
@@ -492,8 +496,8 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   };
 
   // 2. Containment. A user root that leads nobody knows where cannot be listed either (step 4).
-  const { userRoot, runReport } = context;
-  const userRootLeadsIn = leadsIn(repo.root, userRoot);
+  const { runReport } = context;
+  const userRootLeadsIn = leadsIn(repo.root, context.userRoot);
   const uncontained: string[] = [];
   if (userRootLeadsIn) uncontained.push('the user root leads into the repository');
   if (runReport !== null) {
@@ -533,7 +537,9 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   const escapes = ({ path }: Installed): boolean => leadsIn(repo.root, path) === true;
 
   // 4. The user root, then the profiles.
-  const listed = userRootLeadsIn === null ? null : listDirectory(userRoot);
+  const listed = userRootLeadsIn === null ? null : listDirectory(context.userRoot);
+  // The real path, as for the package. What cannot be listed has nothing to join a name to.
+  const userRoot = listed?.real ?? context.userRoot;
   const userContracts = documentNames(userRoot, listed?.names ?? [], repo.root)
     .filter((name) => declaredFiles.has(name))
     .map((name): Installed => ({

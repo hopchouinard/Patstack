@@ -1,6 +1,6 @@
 // A skill package, a user root and a repository for discovery to read.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect } from 'vitest';
 import { entries, isMapping, type Mapping } from '../src/checks/data.ts';
@@ -100,7 +100,9 @@ export function world({
 
 function skillManifest(skill: string): Mapping | null {
   try {
-    const { data, violations } = readYamlFile(readFileSync(join(skill, 'patstack.yaml')));
+    const { data, violations } = readYamlFile(
+      readFileSync(join(realpathSync.native(skill), 'patstack.yaml')),
+    );
     const valid = !violations.length && !validateSchema('skill-manifest', data).length;
     return valid && isMapping(data) ? data : null;
   } catch {

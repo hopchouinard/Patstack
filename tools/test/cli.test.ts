@@ -9,9 +9,10 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { delimiter, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixturesDir } from './expectations.ts';
 import { baseline, contract, link, tree, write } from './tree.ts';
@@ -498,6 +499,10 @@ describe('patstack discover', () => {
     link(join(made.repo, 'sub'), elsewhere, 'link');
     const up = [cli, 'discover', '--skill', made.skill, '--repo', 'link/..', ...ON];
     expect(at(elsewhere, up).stdout).toBe(expected);
+    write(elsewhere, { 'patstack.yaml': 'a decoy', 'SKILL.md': 'a decoy' });
+    link(join(made.skill, 'references'), elsewhere, 'in-skill');
+    const upSkill = [cli, 'discover', '--skill', 'in-skill/..', '--repo', made.repo, ...ON];
+    expect(at(elsewhere, upSkill).stdout).toBe(expected);
     // The id of a skill without a manifest is the name of its directory.
     rmSync(join(made.skill, 'patstack.yaml'));
     const { output } = at(made.skill, [cli, 'discover', '--skill', '.', ...ON]);
@@ -554,16 +559,16 @@ describe('patstack discover', () => {
     const bin = join(made.user, 'bin');
     mkdirSync(bin, { recursive: true });
     writeFileSync(join(planted, 'node'), `#!/bin/sh\necho ran >> '${trace}'\n`);
+    // The block of the README that writes the launcher, for the user root and the code of this test.
     const readme = readFileSync(join(toolsDir, 'README.md'), 'utf8').replace(/^ {3}/gm, '');
-    const launcher = /^#!\/bin\/sh\nexec .*\n/m.exec(readme)?.[0] ?? '';
-    writeFileSync(
-      join(bin, 'patstack'),
-      launcher
-        .replace('/absolute/path/to/node', process.execPath)
-        .replace('/absolute/path/to/lib/patstack/tools/src/cli.ts', cli),
-    );
+    const block = /^cat > "\$root\/bin\/patstack"[^]*?(?=^```)/m.exec(readme)?.[0] ?? '';
+    const lib = join(made.user, 'lib');
+    mkdirSync(lib);
+    symlinkSync(repoDir, join(lib, 'patstack'));
+    spawnSync('/bin/sh', ['-c', block], {
+      env: { root: made.user, PATH: [dirname(process.execPath), '/bin'].join(delimiter) },
+    });
     chmodSync(join(planted, 'node'), 0o755);
-    chmodSync(join(bin, 'patstack'), 0o755);
 
     const env = { ...made.env, PATH: [planted, made.env['PATH']].join(delimiter) };
     const args = ['discover', '--skill', made.skill, ...ON];

@@ -161,8 +161,8 @@ function runDiscover(argv: string[]): Outcome {
   const evaluationDate = readDate(values['evaluation-date'], DISCOVER_USAGE);
   const repo = resolveRoot(values.repo ?? '.');
   resolveRoot(values.skill);
-  // As it was named, because the directory names the skill when its manifest does not. Not
-  // `resolve`, which would drop a "link/.." without following the link.
+  // As it was typed, which can name the skill. Not `resolve`, which would drop a "link/.."
+  // without following the link.
   const skill = isAbsolute(values.skill) ? values.skill : `${process.cwd()}${sep}${values.skill}`;
 
   // A launcher that leads to a working clone of Pat Stack would let the content under review

@@ -59,11 +59,14 @@ export function readRunContext(
     const value = env[name];
     return value !== undefined && paths.isAbsolute(value) ? value : null;
   };
+  /** Not `join`, which would drop a "link/.." of the directory without following the link. */
+  const below = (directory: string, ...names: string[]): string =>
+    [directory, ...names].join(paths.sep);
   const defaultUserRoot = (): string => {
     const configured = base('XDG_CONFIG_HOME');
-    if (configured !== null) return paths.join(configured, 'patstack');
-    if (platform !== 'win32') return paths.join(home, '.config', 'patstack');
-    return paths.join(base('APPDATA') ?? paths.join(home, 'AppData', 'Roaming'), 'patstack');
+    if (configured !== null) return below(configured, 'patstack');
+    if (platform !== 'win32') return below(home, '.config', 'patstack');
+    return below(base('APPDATA') ?? below(home, 'AppData', 'Roaming'), 'patstack');
   };
 
   // Failures are reported in the order of these reads, which is that of the table.

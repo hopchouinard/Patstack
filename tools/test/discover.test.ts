@@ -236,6 +236,30 @@ describe('the skill package', () => {
     expect(evidence(run(), 'schema-invalid')).toEqual([`${REFERENCE} not found in the package`]);
   });
 
+  it('reads one package when its path goes up from a link', () => {
+    const { skill, run } = world({ skill: { 'patstack.yaml': `${MANIFEST}extra: 1\n` } });
+    // The system leads "link/.." to the package; as text it is the directory of the decoy.
+    const decoy = tree({
+      'patstack.yaml': MANIFEST.replace('version: "0.1.0"', 'version: "9.9.9"'),
+      'SKILL.md': BLOCK.replace('begin 0.1', 'begin 0.2'),
+      'references/REVIEW.md': 'x',
+    });
+    link(join(skill, 'references'), decoy, 'link');
+    const up = `${decoy}/link/..`;
+    expect(codes(stopped(run({ skill: up }), 'failed'))).toEqual(['invalid-source/schema-invalid']);
+
+    write(skill, { 'patstack.yaml': MANIFEST });
+    expect(run({ skill: up })).toEqual(run());
+
+    // Without a manifest the directory names the skill: as typed, when that is a name.
+    rmSync(join(skill, 'patstack.yaml'));
+    expect(evidence(run({ skill: up }), 'schema-invalid')[0]).toContain(MANIFEST_SOURCE);
+    link(skill, decoy, 'other-name');
+    expect(evidence(run({ skill: join(decoy, 'other-name') }), 'schema-invalid')[0]).toContain(
+      'skill/other-name:patstack.yaml',
+    );
+  });
+
   it('goes on without a broken reference standard', () => {
     const result = world({
       skill: { 'references/REVIEW.md': baseline('code-review', BROKEN) },
@@ -398,6 +422,25 @@ describe('the user root and the profiles', () => {
     // It exists, so it is not absent; and a user contract selects no mode.
     expect(result.absent_contracts).toEqual([]);
     expect(result.mode).toBe('raw-bootstrap');
+  });
+
+  it('reads one user root when its path goes up from a link', () => {
+    const files = { 'REVIEW.md': contract(), [`${ORG}/acme/REVIEW.md`]: baseline('acme') };
+    const { user, run } = world({ user: files });
+    const broken = { 'REVIEW.md': 'x', [`${ORG}/acme/REVIEW.md`]: 'x' };
+    const decoy = tree({
+      ...broken,
+      ...Object.fromEntries(Object.entries(broken).map(([path, x]) => [`patstack/${path}`, x])),
+    });
+    link(join(user, 'profiles'), decoy, 'in-root');
+    link(user, decoy, 'root');
+    const expected = run();
+    for (const env of [
+      { PATSTACK_HOME: `${decoy}/in-root/..` },
+      { XDG_CONFIG_HOME: `${decoy}/root/..` },
+    ]) {
+      expect(run({ machine: { env, platform: 'linux', home: tree() } })).toEqual(expected);
+    }
   });
 
   it('gives no field of a front matter that fails its schema', () => {
@@ -898,7 +941,8 @@ describe('the repository', () => {
       'invalid-source/syntax-invalid',
     ]);
     const [alone, trusted, working] = result.findings.map((f) => f.evidence.join('; '));
-    expect(alone).toContain('repo:ARCHITECTURE.md');
+    // Also where the other version does not exist.
+    expect(alone).toMatch(/repo:ARCHITECTURE\.md.*working tree/);
     expect(trusted).toMatch(/repo:REVIEW\.md.*trusted revision/);
     expect(working).toMatch(/repo:REVIEW\.md.*working tree/);
     expect(result.question?.options.map((option) => option.findings)).toEqual([[], []]);
@@ -907,6 +951,12 @@ describe('the repository', () => {
 
     const unattended = world({ ...files, env: UNATTENDED }).run();
     expect(codes(unattended)).toEqual([...codes(result), 'authority/provisional-unconfirmed']);
+
+    const unchanged = world({ repo: files.repo }).run();
+    expect(evidence(unchanged, 'syntax-invalid').join('; ')).toContain('trusted revision');
+    // Without version control there is one version, and no name for it.
+    const unversioned = world({ working: files.repo }).run();
+    expect(evidence(unversioned, 'syntax-invalid').join('; ')).not.toMatch(/revision|working tree/);
   });
 
   it('ignores what a repository plants', () => {
