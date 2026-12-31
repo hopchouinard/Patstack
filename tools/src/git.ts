@@ -78,6 +78,12 @@ function unversioned(dir: string): Repository {
   };
 }
 
+/** The root of the repository that `dir` is in, or `dir` itself without version control. */
+export function repositoryRoot(dir: string): string {
+  const start = realpathSync.native(dir);
+  return holder(start) ?? start;
+}
+
 export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository {
   const start = realpathSync.native(dir);
   const root = holder(start);

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect } from 'vitest';
 import { entries, isMapping, type Mapping } from '../src/checks/data.ts';
+import { primaryType } from '../src/checks/report-lifecycle.ts';
 import { checkReport } from '../src/checks/report.ts';
 import { discover, type DiscoverOptions, type DiscoverResult } from '../src/discover.ts';
 import { CORE_VERSION, validateSchema } from '../src/schemas.ts';
@@ -37,6 +38,7 @@ export interface World {
   skill: string;
   user: string;
   repo: string;
+  env: NodeJS.ProcessEnv;
   run: (overrides?: Partial<DiscoverOptions>) => DiscoverResult;
 }
 
@@ -86,6 +88,7 @@ export function world({
     skill: options.skill,
     user: join(home, '.config', 'patstack'),
     repo: repoRoot,
+    env: options.machine.env,
     run: (overrides = {}) => {
       const given = { ...options, ...overrides };
       const result = discover(given);
@@ -105,15 +108,53 @@ function skillManifest(skill: string): Mapping | null {
   }
 }
 
-/** What the report checks find in the smallest run report that carries the result. */
+/**
+ * What the report checks find in the smallest run reports that carry the result: one, or one for
+ * each answer to the question.
+ */
 export function problems(result: DiscoverResult, skill: string): string[] {
-  // A run that asks needs one report per option.
-  expect(result.question).toBeNull();
+  const { question, findings } = result;
+  // Exactly one of the two is null.
+  expect(question === null).toBe(result.mode !== null);
+  const ids = [findings, ...(question?.options ?? []).map((option) => option.findings)].flat();
+  expect(new Set(ids.map(({ id }) => id)).size).toBe(ids.length);
+
+  if (!question) return reportProblems(result, skill, result.mode, findings, []);
+  return question.options.flatMap((option) => {
+    const { topic, recommended, options } = question;
+    const asked = {
+      id: 'Q-001',
+      stage: 'discover',
+      kind: 'decision',
+      topic,
+      reason: 'conflict',
+      prompt: 'p',
+      options: options.map(({ id }) => ({ id, label: id, summary: 's' })),
+      recommended,
+      rationale: 'r',
+      answer: { source: 'human', selected: option.id },
+    };
+    const all = [...findings, ...option.findings];
+    return reportProblems(result, skill, option.mode, all, [asked]);
+  });
+}
+
+function reportProblems(
+  result: DiscoverResult,
+  skill: string,
+  mode: DiscoverResult['mode'],
+  findings: DiscoverResult['findings'],
+  questions: Mapping[],
+): string[] {
   const manifest = skillManifest(skill);
   const { status } = result.stage;
   const interactive = result.run_context?.interactive ?? true;
   const isCompleted = status === 'completed';
 
+  const bootstrapSkip = () => {
+    if (mode !== 'contract-execution') return undefined;
+    return manifest && primaryType(manifest) !== null ? mode : 'no-primary-contract';
+  };
   const later = (stage: string, reason?: string) => {
     if (!isCompleted) return { stage, status: 'skipped', reason: 'upstream-blocked' };
     return reason === undefined
@@ -127,10 +168,10 @@ export function problems(result: DiscoverResult, skill: string): string[] {
     operator: result.run_context?.operator ?? 'unidentified',
     evaluation_date: DATE,
     interactive,
-    mode: result.mode,
+    mode,
     stages: [
       result.stage,
-      later('bootstrap', result.mode === 'contract-execution' ? 'no-primary-contract' : undefined),
+      later('bootstrap', bootstrapSkip()),
       later('resolve'),
       later('persist', interactive ? 'nothing-to-persist' : 'non-interactive'),
       later('execute'),
@@ -140,10 +181,10 @@ export function problems(result: DiscoverResult, skill: string): string[] {
     instructions: [],
     resolved: [],
     overridden: [],
-    questions: [],
+    questions,
     writes: [],
     proposals: [],
-    findings: result.findings,
+    findings,
     verification: entries(manifest?.['verification'], '').map(({ value }) => ({
       check: value['id'],
       required: value['required'],

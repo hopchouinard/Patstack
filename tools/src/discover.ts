@@ -8,13 +8,15 @@ import { entries, isCalendarDate, list, type Mapping } from './checks/data.ts';
 import { isEffective, readRecord } from './checks/document.ts';
 import { primaryType } from './checks/report-lifecycle.ts';
 import { isOperator, readRunContext, type Machine } from './context.ts';
+import { admitted, readContracts, type RepositoryContract } from './contracts.ts';
 import type { Difference } from './differences.ts';
 import { ToolError } from './errors.ts';
-import { openRepository, type TrustedRevision } from './git.ts';
+import { openRepository, trustedRevision, type TrustedRevision } from './git.ts';
 import { loadDocument, type Loaded } from './loading.ts';
 import { inside, leadsInside, location, type Location } from './location.ts';
 import {
   documentNames,
+  examine,
   isBaselineName,
   list as listDirectory,
   scanProfiles,
@@ -53,7 +55,7 @@ export interface DiscoverResult {
   question: {
     topic: 'patstack.provisional';
     recommended: 'use-trusted' | 'use-working-tree';
-    options: { id: string; mode: Mode; findings: Identified[] }[];
+    options: { id: 'use-trusted' | 'use-working-tree'; mode: Mode; findings: Identified[] }[];
   } | null;
 }
 
@@ -64,8 +66,9 @@ interface Installed {
   expected: 'contract' | 'baseline';
 }
 
-// The order of `sources`: a reference standard stands with the manifest, though it is read last.
-const SCOPES: Location['scope'][] = ['skill', 'user', 'organization', 'team', 'repository'];
+// The order of `sources`, before the repository: a reference standard stands with the manifest,
+// though it is read last.
+const SCOPES: Location['scope'][] = ['skill', 'user', 'organization', 'team'];
 
 const BEGIN_MARKER = /^<!-- patstack-core:begin (\S+) -->$/;
 
@@ -103,16 +106,23 @@ function leadsIn(repo: string, path: string): boolean | null {
 }
 
 /**
- * The path of a file of the package, or `null` when it holds none by that name. Each directory is
- * found in the listing of the one above, so that letter case counts and ".." leads nowhere.
+ * The path of a file of the package, or why there is none. Each directory is found in the listing
+ * of the one above, so that letter case counts and ".." leads nowhere.
  */
-function packageFile(skill: string, relative: string): string | null {
+function packageFile(
+  skill: string,
+  relative: string,
+): { path: string; missing: null } | { path: null; missing: string } {
   let at = skill;
   for (const name of relative.split('/')) {
-    if (!listDirectory(at)?.names.includes(name)) return null;
+    const listing = listDirectory(at);
+    if (!listing && ['directory', 'unlistable'].includes(examine(at))) {
+      return { path: null, missing: 'is in a directory that cannot be listed' };
+    }
+    if (!listing?.names.includes(name)) return { path: null, missing: 'not found in the package' };
     at = join(at, name);
   }
-  return at;
+  return { path: at, missing: null };
 }
 
 /** Whether a link takes a file of the package out of it. One that is dead takes it nowhere. */
@@ -128,23 +138,23 @@ function leavesPackage(skill: string, path: string): boolean {
 function readManifest(
   skill: string,
   evaluationDate: string,
-): { document: Loaded | null; place: Location } {
+): { document: Loaded | null; place: Location; missing: string | null } {
   const name = 'patstack.yaml';
   const isId = (value: unknown): value is string => hasForm('kebab-id', value);
   const directory = basename(resolve(skill));
   const placeOf = (id: string) => location('skill', id, name);
   const place = placeOf(isId(directory) ? directory : 'unidentified');
-  const path = packageFile(skill, name);
-  if (path === null) return { document: null, place };
+  const { path, missing } = packageFile(skill, name);
+  if (path === null) return { document: null, place, missing };
   const read = loadDocument(readBytes(path), place, 'skill-manifest', evaluationDate);
   const id = read.data['id'];
   const document = isId(id) ? { ...read, place: placeOf(id) } : read;
-  return { document, place: document.place };
+  return { document, place: document.place, missing };
 }
 
 /** The tool cannot judge by the rules of a core it does not have. */
 function requireCoreBlock(skill: string): void {
-  const path = packageFile(skill, 'SKILL.md');
+  const { path } = packageFile(skill, 'SKILL.md');
   const bytes = path === null ? null : readBytes(path);
   const text = bytes === null ? '' : decode(bytes);
   const lines = typeof text === 'string' ? text.split(/\r\n?|\n/) : [];
@@ -165,12 +175,17 @@ const invalidSource = (code: string, summary: string, evidence: string[]): Findi
   evidence,
 });
 
-function failureOf({ place, failure }: Loaded): Finding[] {
+/** The finding of an invalid document; `version` says which one, where a path has two. */
+function failureOf({ place, failure }: Loaded, version?: string): Finding[] {
   if (failure === null) return [];
   const { step, code, message, line } = failure;
   const at = line === null ? place.token : `${place.token} line ${String(line)}`;
   // "0" is the reading of the file, which is no step of the validation order.
-  const evidence = [`${at}: ${message}`, ...(step === '0' ? [] : [`validation step ${step}`])];
+  const evidence = [
+    `${at}: ${message}`,
+    ...(step === '0' ? [] : [`validation step ${step}`]),
+    ...(version === undefined ? [] : [`read ${version}`]),
+  ];
   return [invalidSource(code, `${place.token} fails validation and is excluded.`, evidence)];
 }
 
@@ -178,10 +193,11 @@ function failureOf({ place, failure }: Loaded): Finding[] {
 function judgeManifest(
   document: Loaded | null,
   { token }: Location,
+  missing: string | null,
 ): { status: 'blocked' | 'failed'; finding: Finding } | null {
   if (document === null) {
-    const summary = 'The skill package has no manifest.';
-    const finding = invalidSource('schema-invalid', summary, [`${token} not found`]);
+    const summary = 'The manifest of the skill package is not there or cannot be reached.';
+    const finding = invalidSource('schema-invalid', summary, [`${token} ${missing ?? ''}`]);
     return { status: 'failed', finding };
   }
   if (document.failure?.code === 'version-incompatible') {
@@ -249,6 +265,37 @@ function judgeProfiles(problems: ProfileProblem[], documents: Loaded[]): Finding
   return [...findings, invalid];
 }
 
+/** What is wrong with the versions of the repository's contracts, once for each. */
+function invalidVersions(contracts: RepositoryContract[], { commit }: TrustedRevision): Finding[] {
+  return contracts.flatMap(({ trusted, provisional }) => {
+    const hasTwo = trusted !== null && provisional !== null;
+    const name = (version: string) => (hasTwo ? version : undefined);
+    return [
+      ...(trusted ? failureOf(trusted, name(`at the trusted revision ${commit ?? ''}`)) : []),
+      ...(provisional ? failureOf(provisional, name('in the working tree')) : []),
+    ];
+  });
+}
+
+const NO_TRUSTED_REVISION: Finding = {
+  kind: 'authority',
+  code: 'no-trusted-revision',
+  severity: 'blocking',
+  summary: 'The reviewed state of the repository is unknown, and nobody can be asked.',
+  evidence: [
+    'the repository has a remote-tracking branch, and refs/remotes/origin/HEAD does not resolve',
+    'set PATSTACK_BASE_REF to the revision that holds the reviewed contracts',
+  ],
+};
+
+const unconfirmed = (differences: Difference[]): Finding => ({
+  kind: 'authority',
+  code: 'provisional-unconfirmed',
+  severity: 'warning',
+  summary: 'The working tree has changes to contracts that nobody confirmed. They do not apply.',
+  evidence: differences.map(({ text }) => text),
+});
+
 /** The approved records past their date in a valid document that applies to the run. */
 function expiredIn(document: Loaded, evaluationDate: string): Finding[] {
   const { place, expected, failure, data, parsed } = document;
@@ -272,10 +319,13 @@ function expiredIn(document: Loaded, evaluationDate: string): Finding[] {
   });
 }
 
-function sourceOf({ place, expected, failure, data, tagged }: Loaded): Source {
+function sourceOf(
+  { place, expected, failure, data, tagged }: Loaded,
+  trust: Source['trust'] = 'trusted',
+): Source {
   const source: Source = {
     path: place.token,
-    trust: 'trusted',
+    trust,
     valid: failure === null,
     loaded_in: 'discover',
   };
@@ -296,16 +346,94 @@ const isProfileBaseline = ({ place, failure }: Loaded, type: string): boolean =>
   basename(place.relative) === fileOf(type);
 
 /**
- * The mode table (core/SKILL-CONTRACT.md section 4.1) for a repository without a contract.
- * Without a valid manifest nobody knows whether the skill has a primary one.
+ * The mode table (core/SKILL-CONTRACT.md section 4.1), for the contracts of the repository that
+ * apply. Without a valid manifest nobody knows whether the skill has a primary one.
  */
-function modeOf(manifest: Mapping | null, loaded: Loaded[]): Mode {
+function modeOf(manifest: Mapping | null, loaded: Loaded[], contracts: Loaded[]): Mode {
   if (manifest === null) return 'raw-bootstrap';
   const primary = primaryType(manifest);
   if (primary === null) return 'contract-execution';
+  const isApproved = contracts.some(
+    ({ place, failure, data }) =>
+      place.relative === fileOf(primary) && failure === null && data['status'] === 'approved',
+  );
+  if (isApproved) return 'contract-execution';
   return loaded.some((document) => isProfileBaseline(document, primary))
     ? 'policy-bootstrap'
     : 'raw-bootstrap';
+}
+
+/** Numbers findings, after as many as came before them. */
+const identify = (findings: Finding[], before = 0): Identified[] =>
+  findings.map((finding, index) => ({
+    id: `F-${String(before + index + 1).padStart(3, '0')}`,
+    ...finding,
+  }));
+
+interface Read {
+  manifest: Mapping | null;
+  loaded: Loaded[];
+  contracts: RepositoryContract[];
+  revision: TrustedRevision;
+  interactive: boolean;
+  evaluationDate: string;
+}
+
+/**
+ * The mode, or the question that decides it, and what was found, expiry in every document
+ * included. `before` is the number of findings that came earlier.
+ */
+function judgeRepository(
+  { manifest, loaded, contracts, revision, interactive, evaluationDate }: Read,
+  before: number,
+): Pick<DiscoverResult, 'mode' | 'question'> & { found: Finding[] } {
+  /** What holds when the content of the working tree is admitted, or is not. */
+  const outcome = (workingTree: boolean): { mode: Mode; expired: Finding[] } => {
+    const applying = admitted(contracts, workingTree);
+    const documents = byToken([...loaded, ...applying], ({ place }) => place.token);
+    return {
+      mode: modeOf(manifest, loaded, applying),
+      expired: documents.flatMap((document) => expiredIn(document, evaluationDate)),
+    };
+  };
+  const invalid = invalidVersions(contracts, revision);
+  const differences = contracts.flatMap((contract) => contract.differences);
+  const trusted = outcome(false);
+  if (!differences.length || !interactive) {
+    const doubts = differences.length ? [unconfirmed(differences)] : [];
+    return {
+      mode: trusted.mode,
+      question: null,
+      found: [...invalid, ...doubts, ...trusted.expired],
+    };
+  }
+
+  // Only the operator can say which version applies (PS-AUT-007).
+  const working = outcome(true);
+  const without = (findings: Finding[], others: Finding[]): Finding[] => {
+    const known = new Set(others.map((finding) => JSON.stringify(finding)));
+    return findings.filter((finding) => !known.has(JSON.stringify(finding)));
+  };
+  const ofTrusted = without(trusted.expired, working.expired);
+  const ofWorking = without(working.expired, trusted.expired);
+  const found = [...invalid, ...without(trusted.expired, ofTrusted)];
+  const count = before + found.length;
+  return {
+    mode: null,
+    question: {
+      topic: 'patstack.provisional',
+      recommended: revision.commit === null ? 'use-working-tree' : 'use-trusted',
+      options: [
+        { id: 'use-trusted', mode: trusted.mode, findings: identify(ofTrusted, count) },
+        {
+          id: 'use-working-tree',
+          mode: working.mode,
+          findings: identify(ofWorking, count + ofTrusted.length),
+        },
+      ],
+    },
+    found,
+  };
 }
 
 export function discover(options: DiscoverOptions): DiscoverResult {
@@ -315,21 +443,27 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   const findings: Finding[] = [];
   let runContext: DiscoverResult['run_context'] = null;
   let manifest: Mapping | null = null;
+  let revision: TrustedRevision | null = null;
+  let contracts: RepositoryContract[] = [];
 
-  const result = (status: DiscoverResult['stage']['status']) => ({
+  const result = (status: DiscoverResult['stage']['status']): DiscoverResult => ({
     run_context: runContext,
     stage: { stage: 'discover' as const, status },
-    trusted_revision: null,
-    sources: [...loaded]
-      .sort((a, b) => SCOPES.indexOf(a.place.scope) - SCOPES.indexOf(b.place.scope))
-      .map(sourceOf),
+    trusted_revision: revision,
+    sources: [
+      ...[...loaded]
+        .sort((a, b) => SCOPES.indexOf(a.place.scope) - SCOPES.indexOf(b.place.scope))
+        .map((document) => sourceOf(document)),
+      ...contracts.flatMap(({ trusted, provisional }) => [
+        ...(trusted ? [sourceOf(trusted)] : []),
+        ...(provisional ? [sourceOf(provisional, 'provisional')] : []),
+      ]),
+    ],
     absent_contracts: null,
-    findings: findings.map((finding, index) => ({
-      id: `F-${String(index + 1).padStart(3, '0')}`,
-      ...finding,
-    })),
+    findings: identify(findings),
     differences: null,
-    mode: modeOf(manifest, loaded),
+    // Every stop comes before a contract of the repository is read.
+    mode: modeOf(manifest, loaded, []),
     question: null,
   });
 
@@ -342,7 +476,7 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     throw new ToolError('date-mismatch', message);
   }
   // A run that stops here or at containment reads the manifest for its mode alone.
-  const { document, place } = readManifest(skill, evaluationDate);
+  const { document, place, missing } = readManifest(skill, evaluationDate);
   if (document?.failure === null) manifest = document.data;
   if (context === null) {
     findings.push(invalidSource('schema-invalid', 'The run context is invalid.', failures));
@@ -378,7 +512,7 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   // Before a version is judged: by the rules of its own core, the manifest may be right.
   const incompatible = document?.failure?.code === 'version-incompatible';
   if (manifest !== null || incompatible) requireCoreBlock(skill);
-  const verdict = judgeManifest(document, place);
+  const verdict = judgeManifest(document, place, missing);
   if (verdict) {
     findings.push(verdict.finding);
     return result(verdict.status);
@@ -400,14 +534,14 @@ export function discover(options: DiscoverOptions): DiscoverResult {
 
   // 4. The user root, then the profiles.
   const listed = userRootLeadsIn === null ? null : listDirectory(userRoot);
-  const contracts = documentNames(userRoot, listed?.names ?? [], repo.root)
+  const userContracts = documentNames(userRoot, listed?.names ?? [], repo.root)
     .filter((name) => declaredFiles.has(name))
     .map((name): Installed => ({
       path: join(userRoot, name),
       place: location('user', null, name),
       expected: 'contract',
     }));
-  for (const contract of contracts) {
+  for (const contract of userContracts) {
     if (!escapes(contract)) findings.push(...failureOf(load(contract)));
   }
 
@@ -424,7 +558,7 @@ export function discover(options: DiscoverOptions): DiscoverResult {
   // Before anything in a profile is read, and all in one finding.
   const escaped = [
     ...scan.escapes,
-    ...[...contracts, ...baselines].filter(escapes).map(({ place }) => place.token),
+    ...[...userContracts, ...baselines].filter(escapes).map(({ place }) => place.token),
   ];
   if (escaped.length) {
     const tokens = byToken(escaped, (token) => token);
@@ -449,11 +583,10 @@ export function discover(options: DiscoverOptions): DiscoverResult {
         ),
     );
   for (const standard of byToken(standards, ({ token }) => token)) {
-    const path = packageFile(skill, standard.relative);
+    const { path, missing } = packageFile(skill, standard.relative);
     const isNamed = isBaselineName(basename(standard.relative));
     if (!isNamed || path === null || leavesPackage(skill, path)) {
-      let why = path === null ? 'not found in the package' : 'leads out of the package';
-      if (!isNamed) why = PROBLEMS.misnamed;
+      const why = isNamed ? (missing ?? 'leads out of the package') : PROBLEMS.misnamed;
       const summary = `The declared reference standard ${standard.token} is not read.`;
       findings.push(invalidSource('schema-invalid', summary, [`${standard.token} ${why}`]));
       continue;
@@ -463,17 +596,32 @@ export function discover(options: DiscoverOptions): DiscoverResult {
     findings.push(...failureOf(document));
   }
 
-  // 5. The repository is taken to hold no contract.
+  // 5. The repository.
+  revision = trustedRevision(repo, context.baseRef);
+  if (revision.basis === 'none' && !context.interactive && repo.hasRemote()) {
+    findings.push(NO_TRUSTED_REVISION);
+    return result('blocked');
+  }
+  const names = byToken([...declaredFiles], (name) => name);
+  contracts = readContracts(repo, revision, names, evaluationDate);
 
   // 6. Expiry and mode.
-  const expired = byToken(loaded, (document) => document.place.token);
-  findings.push(...expired.flatMap((document) => expiredIn(document, evaluationDate)));
-  const present = new Set(loaded.map((document) => basename(document.place.relative)));
+  const { interactive } = context;
+  const run = { manifest, loaded, contracts, revision, interactive, evaluationDate };
+  const { mode, question, found } = judgeRepository(run, findings.length);
+  findings.push(...found);
+  const present = new Set([
+    ...loaded.map((document) => basename(document.place.relative)),
+    // In either version: a contract that exists under one answer only is not absent.
+    ...contracts.filter((c) => c.trusted ?? c.provisional).map(({ name }) => name),
+  ]);
   return {
     ...result('completed'),
     absent_contracts: declared
       .filter(({ type, role }) => role === 'consumed' && !present.has(fileOf(type)))
       .map(({ type }) => type),
-    differences: [],
+    differences: contracts.flatMap(({ differences }) => differences),
+    mode,
+    question,
   };
 }

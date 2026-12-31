@@ -186,6 +186,7 @@ It stays in the `tools/` package.
 | `profiles.ts` | Lists profiles, and misnamed and misplaced files, as facts |
 | `loading.ts` | Reads one document and gives its first failing step |
 | `differences.ts` | Compares two versions of a document |
+| `contracts.ts` | Reads both versions of each repository contract |
 | `discover.ts` | The order, the stops, the mode and the result |
 
 `location.ts` and `baselines.ts` hold parts of `profiles.ts` today and throw at the first problem. The listing moves to `profiles.ts`, which returns every problem; `validate` keeps its behaviour by turning them into its existing error. `main.ts` learns the second command.

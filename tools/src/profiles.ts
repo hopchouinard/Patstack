@@ -34,7 +34,7 @@ type Kind = 'absent' | 'file' | 'directory' | 'dead-link' | 'unlistable';
 const codeOf = (error: unknown): string => (error as NodeJS.ErrnoException).code ?? '';
 
 /** What is at a path, links followed. */
-function examine(path: string): Kind {
+export function examine(path: string): Kind {
   try {
     if (!lstatSync(path, { throwIfNoEntry: false })) return 'absent';
   } catch (error) {

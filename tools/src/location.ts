@@ -45,7 +45,7 @@ export function location(scope: Location['scope'], profile: string | null, path:
 }
 
 /** The real path of a root, with the letter case on disk. */
-function resolveRoot(root: string): string {
+export function resolveRoot(root: string): string {
   try {
     const real = realpathSync.native(root);
     if (statSync(real).isDirectory()) return real;

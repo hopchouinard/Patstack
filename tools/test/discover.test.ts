@@ -60,7 +60,8 @@ function closed<T>(path: string, run: () => T): T {
 
 describe('the skill package', () => {
   it('completes on a new machine', () => {
-    expect(world({ repo: {} }).run()).toEqual({
+    const { repo, run } = world({ repo: {} });
+    expect(run()).toEqual({
       run_context: {
         interactive: true,
         assume_recommended: false,
@@ -68,7 +69,7 @@ describe('the skill package', () => {
         operator: null,
       },
       stage: { stage: 'discover', status: 'completed' },
-      trusted_revision: null,
+      trusted_revision: { basis: 'head', commit: git(repo, 'rev-parse', 'HEAD').trim() },
       sources: [
         {
           path: MANIFEST_SOURCE,
@@ -215,6 +216,24 @@ describe('the skill package', () => {
     const climbed = climbing.run();
     expect(codes(climbed)).toEqual(['invalid-source/schema-invalid']);
     expect(paths(climbed)).toEqual([MANIFEST_SOURCE]);
+  });
+
+  it.runIf(!isRoot)('tells a file that is not there from a directory it cannot list', () => {
+    const { skill, run } = world();
+    const cases: [string, string, string][] = [
+      [join(skill, 'references'), REFERENCE, 'completed'],
+      [skill, MANIFEST_SOURCE, 'failed'],
+    ];
+    for (const [directory, token, status] of cases) {
+      const result = closed(directory, run);
+      expect(result.stage.status).toBe(status);
+      expect(evidence(result, 'schema-invalid')).toEqual([
+        `${token} is in a directory that cannot be listed`,
+      ]);
+    }
+    rmSync(join(skill, 'references'), { recursive: true });
+    write(skill, { references: 'a file' });
+    expect(evidence(run(), 'schema-invalid')).toEqual([`${REFERENCE} not found in the package`]);
   });
 
   it('goes on without a broken reference standard', () => {
@@ -619,6 +638,398 @@ describe('expiry in a user contract', () => {
     const result = world({ user: { 'REVIEW.md': text } }).run();
     expect(validity(result)).toMatchObject({ 'user:REVIEW.md': true });
     expect(codes(result)).toEqual(expected);
+  });
+});
+
+describe('the repository', () => {
+  const RULE = '- [REV-001] MUST: Tests pass.';
+  const REVIEW = 'repo:REVIEW.md';
+  const UNATTENDED = { PATSTACK_INTERACTIVE: '0' };
+
+  const written = (status: string, rules = RULE, decisions = '', type = 'review'): string =>
+    document(
+      [
+        'patstack: contract/0.1',
+        `contract: ${type}`,
+        `status: ${status}`,
+        ...(status === 'approved' ? ['approved_by: Jane Doe', 'approved_on: "2026-11-20"'] : []),
+      ],
+      rules,
+      decisions,
+    );
+  const APPROVED = written('approved');
+  const expired = (id: string, topic = 'review.style'): string =>
+    approved(id, 'expires: "2026-12-01"').replace('review.style', topic);
+
+  /** What the result says of the repository, in short. */
+  const versions = ({ sources }: DiscoverResult) =>
+    sources
+      .filter(({ path }) => path.startsWith('repo:'))
+      .map(({ path, trust, valid }) => `${path} ${trust}${valid ? '' : ' invalid'}`);
+  const lines = ({ differences }: DiscoverResult) => differences?.map(({ text }) => text);
+  const modes = ({ question }: DiscoverResult) =>
+    question?.options.map(({ id, mode }) => [id, mode]);
+  /** Of the option at an index. */
+  const optionCodes = ({ question }: DiscoverResult, index: number) =>
+    question?.options[index]?.findings.map(({ kind, code }) => `${kind}/${code}`);
+
+  it('executes against an approved contract', () => {
+    const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
+    const result = run();
+    expect(result).toMatchObject({
+      stage: { status: 'completed' },
+      trusted_revision: { basis: 'head', commit: git(repo, 'rev-parse', 'HEAD').trim() },
+      mode: 'contract-execution',
+      findings: [],
+      differences: [],
+      question: null,
+    });
+    expect(result.sources.slice(2)).toEqual([
+      {
+        path: REVIEW,
+        trust: 'trusted',
+        valid: true,
+        loaded_in: 'discover',
+        kind: 'contract',
+        contract: 'review',
+        status: 'approved',
+      },
+    ]);
+  });
+
+  it('takes the line endings of the working tree for no difference', () => {
+    const working = { 'REVIEW.md': APPROVED.replaceAll('\n', '\r\n') };
+    const result = world({ repo: { 'REVIEW.md': APPROVED }, working }).run();
+    expect(result.differences).toEqual([]);
+    expect(versions(result)).toEqual([`${REVIEW} trusted`]);
+  });
+
+  it('asks when the working tree differs', () => {
+    const working = { 'REVIEW.md': APPROVED.replace('MUST', 'WITHDRAWN') };
+    const result = world({ repo: { 'REVIEW.md': APPROVED }, working }).run();
+    expect(result.stage.status).toBe('completed');
+    expect(result.mode).toBeNull();
+    expect(versions(result)).toEqual([`${REVIEW} trusted`, `${REVIEW} provisional`]);
+    expect(lines(result)).toEqual([`${REVIEW}: REV-001 changed`]);
+    expect(result.findings).toEqual([]);
+    expect(result.question).toEqual({
+      topic: 'patstack.provisional',
+      recommended: 'use-trusted',
+      options: [
+        { id: 'use-trusted', mode: 'contract-execution', findings: [] },
+        { id: 'use-working-tree', mode: 'contract-execution', findings: [] },
+      ],
+    });
+  });
+
+  it('gives each option its mode', () => {
+    const added = world({ repo: {}, working: { 'REVIEW.md': APPROVED } }).run();
+    expect(versions(added)).toEqual([`${REVIEW} provisional`]);
+    expect(lines(added)).toEqual([`${REVIEW}: added (1 items)`]);
+    expect(modes(added)).toEqual([
+      ['use-trusted', 'raw-bootstrap'],
+      ['use-working-tree', 'contract-execution'],
+    ]);
+
+    const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
+    rmSync(join(repo, 'REVIEW.md'));
+    const removed = run();
+    expect(versions(removed)).toEqual([`${REVIEW} trusted`]);
+    expect(lines(removed)).toEqual([`${REVIEW}: removed (1 items)`]);
+    expect(modes(removed)).toEqual([
+      ['use-trusted', 'contract-execution'],
+      ['use-working-tree', 'raw-bootstrap'],
+    ]);
+  });
+
+  it('admits an unchanged contract under both options', () => {
+    const architecture = written('proposed', '', '', 'architecture');
+    const files = { repo: { 'REVIEW.md': APPROVED }, working: { 'ARCHITECTURE.md': architecture } };
+    const result = world(files).run();
+    expect(versions(result)).toEqual(['repo:ARCHITECTURE.md provisional', `${REVIEW} trusted`]);
+    expect(modes(result)).toEqual([
+      ['use-trusted', 'contract-execution'],
+      ['use-working-tree', 'contract-execution'],
+    ]);
+  });
+
+  it('lists the differences of every contract in one order', () => {
+    const architecture = written('approved', '', '', 'architecture');
+    const { repo, run } = world({
+      repo: { 'REVIEW.md': APPROVED, 'ARCHITECTURE.md': architecture },
+      working: { 'REVIEW.md': written('proposed', '') },
+    });
+    rmSync(join(repo, 'ARCHITECTURE.md'));
+    const result = run();
+    expect(lines(result)).toEqual([
+      'repo:ARCHITECTURE.md: removed (0 items)',
+      `${REVIEW}: front matter approved_by removed`,
+      `${REVIEW}: front matter approved_on removed`,
+      `${REVIEW}: front matter status changed`,
+      `${REVIEW}: REV-001 removed`,
+    ]);
+    // It is there under one of the answers.
+    expect(result.absent_contracts).toEqual([]);
+  });
+
+  it('does not ask unattended', () => {
+    const working = { 'REVIEW.md': written('proposed', '') };
+    const result = world({ repo: { 'REVIEW.md': APPROVED }, working, env: UNATTENDED }).run();
+    expect(result).toMatchObject({
+      stage: { status: 'completed' },
+      mode: 'contract-execution',
+      question: null,
+    });
+    expect(result.findings).toEqual([
+      {
+        id: 'F-001',
+        kind: 'authority',
+        code: 'provisional-unconfirmed',
+        severity: 'warning',
+        summary: expect.any(String) as string,
+        evidence: lines(result),
+      },
+    ]);
+    expect(result.differences).toHaveLength(4);
+
+    const added = world({ repo: {}, working: { 'REVIEW.md': APPROVED }, env: UNATTENDED }).run();
+    expect(added.mode).toBe('raw-bootstrap');
+    expect(codes(added)).toEqual(['authority/provisional-unconfirmed']);
+  });
+
+  it('blocks unattended without a trusted revision', () => {
+    const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
+    // A remote whose default branch is not known here.
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const unattended = (extra = {}) =>
+      run({
+        machine: {
+          env: { PATH: process.env['PATH'], ...UNATTENDED, ...extra },
+          platform: 'linux',
+          home: tree(),
+        },
+      });
+
+    const blocked = unattended();
+    expect(blocked).toMatchObject({
+      stage: { stage: 'discover', status: 'blocked' },
+      trusted_revision: { basis: 'none', commit: null },
+      absent_contracts: null,
+      differences: null,
+      mode: 'raw-bootstrap',
+      question: null,
+    });
+    expect(blocked.findings).toMatchObject([
+      { kind: 'authority', code: 'no-trusted-revision', severity: 'blocking' },
+    ]);
+    expect(evidence(blocked, 'no-trusted-revision').join()).toContain('PATSTACK_BASE_REF');
+    expect(versions(blocked)).toEqual([]);
+
+    const remedied = unattended({ PATSTACK_BASE_REF: 'main' });
+    expect(remedied.trusted_revision?.basis).toBe('base-ref');
+    expect(remedied.mode).toBe('contract-execution');
+
+    const interactive = run();
+    expect(interactive.trusted_revision).toEqual({ basis: 'none', commit: null });
+    expect(interactive.question?.recommended).toBe('use-working-tree');
+    expect(versions(interactive)).toEqual([`${REVIEW} provisional`]);
+  });
+
+  it('asks in a repository without a commit', () => {
+    const { repo, run } = world({ working: { 'REVIEW.md': APPROVED } });
+    git(repo, 'init', '--quiet');
+    const result = run();
+    expect(result.trusted_revision).toEqual({ basis: 'none', commit: null });
+    expect(result.question).toMatchObject({ recommended: 'use-working-tree' });
+    expect(modes(result)).toEqual([
+      ['use-trusted', 'raw-bootstrap'],
+      ['use-working-tree', 'contract-execution'],
+    ]);
+
+    // Without a remote an unattended run goes on, and applies nothing of the repository.
+    const env = { PATH: process.env['PATH'], ...UNATTENDED };
+    const unattended = run({ machine: { env, platform: 'linux', home: tree() } });
+    expect(unattended.stage.status).toBe('completed');
+    expect(unattended.mode).toBe('raw-bootstrap');
+    expect(codes(unattended)).toEqual(['authority/provisional-unconfirmed']);
+
+    rmSync(join(repo, 'REVIEW.md'));
+    expect(run()).toMatchObject({ mode: 'raw-bootstrap', question: null, differences: [] });
+  });
+
+  it('trusts the working tree without version control', () => {
+    const result = world({ working: { 'REVIEW.md': APPROVED } }).run();
+    expect(result).toMatchObject({
+      trusted_revision: { basis: 'working-tree', commit: null },
+      mode: 'contract-execution',
+      differences: [],
+      question: null,
+    });
+    expect(versions(result)).toEqual([`${REVIEW} trusted`]);
+  });
+
+  it('bootstraps over an unusable contract', () => {
+    const profile = { [`${ORG}/acme/REVIEW.md`]: baseline('acme') };
+    const cases: [string, string[]][] = [
+      [written('approved', BROKEN), ['invalid-source/syntax-invalid']],
+      [APPROVED.replace('contract/0.1', 'contract/0.2'), ['invalid-source/version-incompatible']],
+      [written('proposed'), []],
+    ];
+    for (const [text, expected] of cases) {
+      const repo = { 'REVIEW.md': text };
+      const raw = world({ repo }).run();
+      expect(raw.stage.status).toBe('completed');
+      expect(raw.mode).toBe('raw-bootstrap');
+      expect(codes(raw)).toEqual(expected);
+      expect(versions(raw)).toHaveLength(1);
+      expect(world({ repo, user: profile }).run().mode).toBe('policy-bootstrap');
+    }
+  });
+
+  it('reports each invalid version, and says which one it is', () => {
+    const files = {
+      repo: { 'REVIEW.md': written('approved', BROKEN) },
+      working: { 'REVIEW.md': 'no front matter', 'ARCHITECTURE.md': 'x' },
+    };
+    const result = world(files).run();
+    expect(codes(result)).toEqual([
+      'invalid-source/syntax-invalid',
+      'invalid-source/syntax-invalid',
+      'invalid-source/syntax-invalid',
+    ]);
+    const [alone, trusted, working] = result.findings.map((f) => f.evidence.join('; '));
+    expect(alone).toContain('repo:ARCHITECTURE.md');
+    expect(trusted).toMatch(/repo:REVIEW\.md.*trusted revision/);
+    expect(working).toMatch(/repo:REVIEW\.md.*working tree/);
+    expect(result.question?.options.map((option) => option.findings)).toEqual([[], []]);
+    // It exists, so it is not absent.
+    expect(result.absent_contracts).toEqual([]);
+
+    const unattended = world({ ...files, env: UNATTENDED }).run();
+    expect(codes(unattended)).toEqual([...codes(result), 'authority/provisional-unconfirmed']);
+  });
+
+  it('ignores what a repository plants', () => {
+    const planted = {
+      [`${ORG}/evil/REVIEW.md`]: baseline('evil'),
+      'run-report.json': '{"patstack": "run-report/0.1"}',
+      'review.markdown': APPROVED,
+      'docs/REVIEW.md': APPROVED,
+      'SECURITY.md': APPROVED,
+    };
+    const result = world({ repo: planted, user: { 'run-report.json': '{}' } }).run();
+    expect(result).toMatchObject({ findings: [], differences: [], mode: 'raw-bootstrap' });
+    expect(paths(result)).toEqual([MANIFEST_SOURCE, REFERENCE]);
+
+    const forged = APPROVED.replace('---\n', '---\nauthority: mandatory\n');
+    const mandatory = world({ repo: { 'REVIEW.md': forged } }).run();
+    expect(codes(mandatory)).toEqual(['invalid-source/schema-invalid']);
+    expect(mandatory.mode).toBe('raw-bootstrap');
+  });
+
+  it('compares names with letter case, and takes a directory for no contract', () => {
+    const { repo, run } = world({
+      repo: { 'review.md': APPROVED, 'ARCHITECTURE.md/file': 'x' },
+    });
+    const result = run();
+    expect(versions(result)).toEqual([]);
+    expect(result.absent_contracts).toEqual(['architecture']);
+
+    // A directory on one side only.
+    rmSync(join(repo, 'ARCHITECTURE.md'), { recursive: true });
+    write(repo, { 'ARCHITECTURE.md': written('proposed', '', '', 'architecture') });
+    expect(lines(run())).toEqual(['repo:ARCHITECTURE.md: added (0 items)']);
+  });
+
+  it('does not follow a linked contract', () => {
+    const outside = tree({ 'REVIEW.md': APPROVED });
+    const { repo, run } = world({ repo: {} });
+    link(join(outside, 'REVIEW.md'), repo, 'REVIEW.md');
+    git(repo, 'add', '--all');
+    git(repo, 'commit', '--quiet', '--message=link');
+    const result = run();
+    expect(result.differences).toEqual([]);
+    expect(codes(result)).toEqual(['invalid-source/syntax-invalid']);
+    expect(versions(result)).toEqual([`${REVIEW} trusted invalid`]);
+    expect(result.mode).toBe('raw-bootstrap');
+
+    // Another target is a difference; one that leads nowhere is read all the same.
+    rmSync(join(repo, 'REVIEW.md'));
+    link('nowhere', repo, 'REVIEW.md');
+    const moved = run();
+    expect(lines(moved)).toEqual([`${REVIEW}: changed`]);
+    expect(codes(moved)).toEqual([
+      'invalid-source/syntax-invalid',
+      'invalid-source/syntax-invalid',
+    ]);
+  });
+
+  it.runIf(!isRoot)('never takes what it cannot read for absent', () => {
+    const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
+    const result = closed(join(repo, 'REVIEW.md'), run);
+    expect(versions(result)).toEqual([`${REVIEW} trusted`, `${REVIEW} provisional invalid`]);
+    expect(codes(result)).toEqual(['invalid-source/schema-invalid']);
+    expect(lines(result)).toEqual([`${REVIEW}: changed`]);
+
+    rmSync(join(repo, 'REVIEW.md'));
+    execFileSync('mkfifo', [join(repo, 'REVIEW.md')]);
+    expect(codes(run())).toEqual(['invalid-source/schema-invalid']);
+
+    // Its entries can be opened, and not listed.
+    chmodSync(repo, 0o300);
+    try {
+      const error = toolError(run);
+      expect(error.code).toBe('usage');
+      expect(error.message).toContain('cannot be listed');
+    } finally {
+      chmodSync(repo, 0o700);
+    }
+  });
+
+  it('reports an expired record once', () => {
+    const both = written('approved', RULE, expired('REV-002'));
+    const changed = both.replace('MUST', 'SHOULD');
+    const shared = world({ repo: { 'REVIEW.md': both }, working: { 'REVIEW.md': changed } }).run();
+    expect(codes(shared)).toEqual(['drift/expired']);
+    expect(evidence(shared, 'expired')[0]).toBe(`${REVIEW}#REV-002`);
+    expect(optionCodes(shared, 0)).toEqual([]);
+    expect(optionCodes(shared, 1)).toEqual([]);
+
+    const files = {
+      user: { [`${ORG}/acme/REVIEW.md`]: baseline('acme', '', expired('SEC-001')) },
+      repo: { 'REVIEW.md': written('approved', RULE, expired('REV-003', 'review.other')) },
+      working: { 'REVIEW.md': both },
+    };
+    const apart = world(files).run();
+    expect(evidence(apart, 'expired')[0]).toBe('org/acme:REVIEW.md#SEC-001');
+    expect(apart.findings.map(({ id }) => id)).toEqual(['F-001']);
+    expect(apart.question?.options).toMatchObject([
+      { findings: [{ id: 'F-002', evidence: [`${REVIEW}#REV-003`, expect.any(String)] }] },
+      { findings: [{ id: 'F-003', evidence: [`${REVIEW}#REV-002`, expect.any(String)] }] },
+    ]);
+
+    const onlyThere = { repo: { 'REVIEW.md': APPROVED }, working: { 'REVIEW.md': both } };
+    const unattended = world({ ...onlyThere, env: UNATTENDED }).run();
+    expect(codes(unattended)).toEqual(['authority/provisional-unconfirmed']);
+    const asked = world(onlyThere).run();
+    expect(asked.findings).toEqual([]);
+    expect(optionCodes(asked, 0)).toEqual([]);
+    expect(optionCodes(asked, 1)).toEqual(['drift/expired']);
+
+    const unchanged = world({ repo: { 'REVIEW.md': both } }).run();
+    expect(codes(unchanged)).toEqual(['drift/expired']);
+  });
+
+  it('selects no mode by a contract that is not the primary one', () => {
+    const architecture = written('approved', '', '', 'architecture');
+    expect(world({ repo: { 'ARCHITECTURE.md': architecture } }).run().mode).toBe('raw-bootstrap');
+  });
+
+  it('reads no contract for a skill that declares none', () => {
+    const files = { skill: { 'patstack.yaml': NO_CONTRACTS }, repo: { 'REVIEW.md': APPROVED } };
+    const result = world(files).run();
+    expect(versions(result)).toEqual([]);
+    expect(result.mode).toBe('contract-execution');
   });
 });
 

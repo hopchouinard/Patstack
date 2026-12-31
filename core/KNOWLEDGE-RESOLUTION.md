@@ -160,6 +160,7 @@ A repository is the content under review. If it could supply the user root, a pr
 3. The user root and the run report path are checked in step 1. `PATSTACK_RUN_REPORT` is resolved with its file name, so a report file that is itself a symbolic link into the repository is caught; when no file exists yet, rule 1 applies.
 4. Each profile directory is checked when step 4 lists it, so a symbolic link inside the user root that points into the repository is caught.
 5. Every symbolic link followed while resolving one of these paths also lies outside the repository root. A link lies where its own directory resolves to, whatever it points at. Otherwise a chain from the user root through a link inside the repository to a directory outside it would pass, although the repository chooses where it ends.
+6. A user contract or a baseline file that discovery reads and that is a symbolic link into the repository, or through a link inside it, is held to the same rule as a profile directory: it is not read, and `discover` is `blocked` with the same finding.
 
 **PS-KNR-014** [trace] The user root, every profile directory and the run report path, after symlink resolution, and every symbolic link followed in resolving them, MUST lie outside the repository root; otherwise `discover` is `blocked` with an `authority` finding coded `context-in-repository`. (proposed: ADR-0023)
 
@@ -224,7 +225,9 @@ A difference is a triple of path token, element and change. The comparison is ma
 
 A document added or removed as a whole is listed as one `document` difference, whatever it holds: after a first bootstrap, the whole new contract is one line, not one line per item. When both versions are valid, every other difference is listed at the finest element that contains it. When either version is invalid, the document is listed as one `document` difference, because its items cannot be extracted reliably.
 
-Rendered, each difference is one line: `<path token>: added (<n> items)`, `<path token>: removed (<n> items)` or `<path token>: changed` for a document; `<path token>: front matter <key> <change>`; `<path token>: <item-id> <change>`; and `<path token>: section text changed: <heading>`. A rendering shows at most 20 lines, then `and <n> more differences` when more exist; the `provisional-unconfirmed` finding lists all of them in its evidence.
+Section text includes where it stands among the items present in both versions, so a rule or a sentence that moves across the other is a difference of that section; reordering items that stand together is not.
+
+Rendered, each difference is one line: `<path token>: added (<n> items)`, `<path token>: removed (<n> items)` or `<path token>: changed` for a document; `<path token>: front matter <key> <change>`; `<path token>: <item-id> <change>`; and `<path token>: section text changed: <heading>`. A rendering shows at most 20 lines, then `and <n> more differences` when more exist; the `provisional-unconfirmed` finding lists all of them in its evidence. In a rendered line, a control, format or line-separator character of a name is written as a visible escape, `\u{...}` with its code point in lower-case hexadecimal, and a backslash as `\\`, so that a name cannot forge or hide a line.
 
 Differences are ordered by path token in code-point order; within a document, the `document` entry first, then front matter keys in code-point order, then rules and records by item id in code-point order, then sections by heading text in code-point order.
 
