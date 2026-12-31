@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0015
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Versioning and compatibility
 topic: patstack.versioning-and-compatibility
 statement: >-
@@ -50,13 +50,17 @@ rationale: >-
   before any has been demonstrated. Separate format versions are the answer if
   lockstep upgrades across skills on one machine prove painful, and URL
   schema ids become attractive once a stable domain exists.
+selected: single-core-version
+value: single-core-version
+approved_by: Patrick Chouinard
+approved_on: "2026-12-31"
 ---
 
 # ADR-0015: Versioning and compatibility
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-31 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
@@ -120,19 +124,27 @@ Option A. There is one number to check, and requiring an exact minor during 0.x 
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-31, as recommended: option A (`single-core-version`), which answers Q7:
+
+- **Version:** the core and its schemas share one `MAJOR.MINOR` core version, carried in every schema tag. Skills and baselines keep SemVer versions of their own.
+- **Compatibility:** during 0.x, a document is compatible only with a core of the same minor.
+- **Schema identifiers:** each `$id` is `urn:patstack:schema:<stem>:<core-version>`.
+
+The maintainer saw only options A and D as serious for now, and chose A knowing the upgrade trap described under Consequences.
 
 ## Consequences
 
 - `core/README.md` (area GEN) states the single core version and the schema tag; `core/SKILL-PACKAGE.md` (area PKG) owns the compatibility rule and the core in force; `core/KNOWLEDGE-RESOLUTION.md` (area KNR) recognizes documents by schema tag and handles incompatible ones; `core/GOVERNANCE-DRIFT.md` reports an incompatible manifest as drift; `schemas/README.md` lists the schema identifiers.
 - Every schema's `$id`, every schema tag and every fixture use `0.1`; the conformance catalogue checks that they agree.
-- Choosing option D adds a format version to the contract, baseline and decision-record tags. Choosing option E changes every `$id` and every cross-file reference. Choosing option B or C replaces the compatibility rule.
+- Option D would have added a format version to the contract, baseline and decision-record tags. Option E would have changed every `$id` and every cross-file reference. Option B or C would have replaced the compatibility rule.
+- **The upgrade trap.** An invalid organization baseline blocks the run, and an incompatible core version makes it invalid ([ADR-0025](0025-invalid-organization-baselines.md)). So a skill on a newer core minor than an installed organization baseline is blocked in every run, and so is a skill on an older core minor than such a baseline. During 0.x, the skills and profiles of a machine are therefore upgraded together.
+- This choice is reviewed before core 0.2 ships. A different answer would be a new ADR that supersedes this one.
+- This decision settles versioning and compatibility for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-GEN-006, PS-GEN-007
+  - PS-PKG-007, PS-PKG-008
+  - PS-KNR-002, PS-KNR-019
+  - PS-DRF-001, PS-DRF-002, PS-DRF-006
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-GEN-006, PS-GEN-007
-- PS-PKG-007, PS-PKG-008
-- PS-KNR-002, PS-KNR-019
-- PS-DRF-001, PS-DRF-002, PS-DRF-006
+None. This ADR is approved.

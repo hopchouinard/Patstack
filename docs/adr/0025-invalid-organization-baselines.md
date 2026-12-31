@@ -95,7 +95,7 @@ Decided by Patrick Chouinard on 2026-12-25, as recommended: option A (`block-run
 
 ## Consequences
 
-- PS-KNR-053 is added to `core/KNOWLEDGE-RESOLUTION.md`, with the authority code `organization-baseline-invalid` (`blocking`) and scenario SCN-044. It carries the proposed marker of ADR-0013, which decides how profiles are installed. It also carried that of ADR-0024, which decides which ones apply, until ADR-0024 was approved on 2026-12-29.
+- PS-KNR-053 is added to `core/KNOWLEDGE-RESOLUTION.md`, with the authority code `organization-baseline-invalid` (`blocking`) and scenario SCN-044. It carried the proposed markers of ADR-0013, which decides how profiles are installed, until ADR-0013 was approved on 2026-12-31, and of ADR-0024, which decides which ones apply, until ADR-0024 was approved on 2026-12-29.
 - Every validation failure counts, an incompatible core version included, for a baseline of any contract type, because an organization's `must` items apply whether or not the skill declares the type (PS-KNR-016). A subdirectory of `profiles/organization/` whose name is not a valid profile id also blocks, because its baselines would otherwise be ignored. Hidden subdirectories, such as `.git`, are not profiles and are skipped.
 - Team baselines and reference standards carry no mandates, so an invalid one is still excluded with a `warning`.
 - The operator restores runs by repairing, updating or removing the profile. Removing it is the operator's right under the threat model, and an explicit act.

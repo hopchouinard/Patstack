@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-DEC
-- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0015, ADR-0019, ADR-0023
+- Depends on proposed ADRs: ADR-0007, ADR-0023
 
 ## Purpose
 
@@ -267,7 +267,7 @@ Only the operator approves; the agent never does (PS-SKL-011). The approver reco
 
 `approved_by` is an accountability label, not authentication. What makes repository content authoritative is the location and revision it is read from (PS-AUT-006), and for exceptions the protected-branch review of the merge, which core 0.x cannot verify ([AUTHORITY](AUTHORITY.md) section 2). The run uses the evaluation date for `approved_on`, as it does for every other date comparison, so two runs with the same inputs write the same files (PS-KNR-007).
 
-**PS-DEC-050** [trace] When a `persist` write sets a decision record or an information contract to `approved`, its `approved_on` MUST equal the run's evaluation date. (proposed: ADR-0019)
+**PS-DEC-050** [trace] When a `persist` write sets a decision record or an information contract to `approved`, its `approved_on` MUST equal the run's evaluation date.
 
 ## 12. Task decisions are never stored
 
@@ -294,7 +294,7 @@ Pat Stack records its own architecture decisions in the format it asks of every 
 
 The rules an ADR satisfies are PS-GEN-012. Two adjustments follow from ADRs being separate files rather than records in one document: the ADRs under `docs/adr/` share one id space, and an ADR's `supersedes` and `superseded_by` name other ADRs of that directory, where the rules of section 4 apply to them as to records of one document (CHK-064). ADRs are never knowledge sources for a skill run: they do not sit at a scope root, and discovery never reads them (PS-KNR-001).
 
-Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 are `approved` in core 0.1. The first three are decisions the human stated, recorded with `origin: authored`, and ratified by merging the pull request that records them; ADR-0004, ADR-0005, ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 are drafted questions the human answered, recorded with `origin: asked`. Every other ADR is `proposed` with `origin: drafted`.
+Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019, ADR-0024 and ADR-0025 are `approved` in core 0.1. The first three are decisions the human stated, recorded with `origin: authored`, and ratified by merging the pull request that records them; ADR-0004, ADR-0005, ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019, ADR-0024 and ADR-0025 are drafted questions the human answered, recorded with `origin: asked`. Every other ADR is `proposed` with `origin: drafted`.
 
 ## Requirements index
 
@@ -482,8 +482,8 @@ In runs of skills that declare the `tech-stack` contract type, the record resolv
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
 | [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Approved |

@@ -96,7 +96,7 @@ None yet. This section is completed by the maintainer when the ADR is decided.
 ## Consequences
 
 - `core/CONFORMANCE.md` (area CNF) owns the harness model, the scripted operator's keying, corroboration, the verdict and repetition rule, the rubric format and the conformance claim; the instantiation schema ships with the harness.
-- The question markers that make extraction possible are proposed in [ADR-0022](0022-question-rendering-and-limits.md); the run report the harness corroborates is proposed in [ADR-0023](0023-run-report-as-evidence.md); the environment variables it sets are proposed in [ADR-0019](0019-run-context-and-unattended-runs.md).
+- The question markers that make extraction possible are proposed in [ADR-0022](0022-question-rendering-and-limits.md); the run report the harness corroborates is proposed in [ADR-0023](0023-run-report-as-evidence.md); the environment variables it sets are decided by [ADR-0019](0019-run-context-and-unattended-runs.md).
 - Choosing option B or C removes corroboration and repetition from the conformance specification and turns most `[trace]` requirements into judgment.
 
 ## Dependent requirements

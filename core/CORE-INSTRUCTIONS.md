@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: none
-- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0019, ADR-0020, ADR-0022, ADR-0023 (the union of the proposed markers of the requirements this document cites)
+- Depends on proposed ADRs: ADR-0007, ADR-0014, ADR-0016, ADR-0017, ADR-0020, ADR-0022, ADR-0023 (the union of the proposed markers of the requirements this document cites)
 
 ## Purpose
 
@@ -44,7 +44,7 @@ The block is derived. These properties keep it from becoming a second, divergent
 - **The requirement governs.** If an instruction and a requirement it cites disagree, the requirement governs and the block is defective. The defect is corrected in the owning core release; a skill author never corrects it locally, because a carried block that differs from the canonical text fails the byte comparison of CHK-010.
 - **Copies stay copies.** A table or template marked as a copy is reproduced byte for byte from its owner, and changes in the same change as its owner.
 - **Markers.** The block runs from the line `<!-- patstack-core:begin 0.1 -->` through the line `<!-- patstack-core:end -->`, both included. The begin line names the core version, which is the core in force for every run of a skill that carries the block (PS-PKG-008). How a skill carries the block, and when a carried copy is identical to the canonical text, is defined by [SKILL-PACKAGE section 9](SKILL-PACKAGE.md#9-core-instruction-delivery) (PS-PKG-007).
-- **Versioning.** Any change to the block is a change to the core, released under a new core version with a new begin line (proposed, [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md)).
+- **Versioning.** Any change to the block is a change to the core, released under a new core version with a new begin line ([ADR-0015](../docs/adr/0015-versioning-and-compatibility.md)). Until core 0.1 is released, the draft block is edited in place.
 - **Length.** Every skill spends context on the block in every run, so it stays under 300 lines, markers included; CHK-010 fails a block that reaches 300 lines, and a change that would cross the budget condenses the block instead ([ADR-0014](../docs/adr/0014-core-instruction-delivery.md)). The block for core 0.1 is 267 lines.
 - **Self-contained.** The block is read inside a skill package, where relative links do not resolve, so it contains no links: it names documents by title and cites requirement IDs.
 - **Heading slugs.** Every heading inside the block starts with "Pat Stack core" or "Core:", so the block's heading slugs never collide with the headings a skill's `steps` anchors name (PS-PKG-004, heading slug rule of [INFORMATION-CONTRACTS section 2.5](INFORMATION-CONTRACTS.md#25-heading-slugs)).
@@ -358,12 +358,12 @@ The example abbreviates the block to one line so that this document keeps exactl
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |
 | [ADR-0017](../docs/adr/0017-agent-adapters.md) | Agent adapters | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

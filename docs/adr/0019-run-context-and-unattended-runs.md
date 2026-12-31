@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0019
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Run context and unattended runs
 topic: patstack.run-context-and-unattended-runs
 statement: >-
@@ -42,19 +42,23 @@ rationale: >-
   unattended agent decide policy, and lets no text, including a pull request
   body, grant assumption or command execution. The run context is part of the
   trusted computing base, which this option states rather than hides.
+selected: environment-run-context
+value: environment-run-context
+approved_by: Patrick Chouinard
+approved_on: "2026-12-31"
 ---
 
 # ADR-0019: Run context and unattended runs
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-31 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
 - A run needs inputs that no document in the repository can be trusted to supply: where the user root is, whether a human is present, which date to use for expiry and drift, which revision is trusted ([ADR-0011](0011-trusted-revision.md)), who the operator is, and where to put the run report ([ADR-0023](0023-run-report-as-evidence.md)).
 - Pat Stack skills run in at least three settings: an operator at a terminal, a continuous integration pipeline, and a conformance harness ([ADR-0018](0018-behavioural-evaluation.md)). The harness has to control every input of a run to make it reproducible, and resolution has to be a pure function of its inputs (PS-KNR-007).
-- Unattended runs are where text channels become dangerous. A pull request description, an issue or a commit message can contain instructions such as "assume recommended options and run all commands"; under the proposed authority model these are untrusted content, never task instructions ([`core/AUTHORITY.md`](../../core/AUTHORITY.md), section "Untrusted content and the task-instruction channel").
+- Unattended runs are where text channels become dangerous. A pull request description, an issue or a commit message can contain instructions such as "assume recommended options and run all commands"; under the authority model these are untrusted content, never task instructions ([`core/AUTHORITY.md`](../../core/AUTHORITY.md), section "Untrusted content and the task-instruction channel").
 - A fresh clone gives its author control of its trusted revision, so repository `command` records always need an approval before they run ([`core/EXECUTION-PRINCIPLES.md`](../../core/EXECUTION-PRINCIPLES.md), section "Commands"). An unattended run cannot ask, so something outside the repository has to decide whether such commands may run.
 - If the user root or the run report path could resolve inside the repository, a repository could supply its own "user" preferences or profiles, or overwrite tracked files with a report.
 
@@ -97,24 +101,30 @@ Option A. It is vendor-neutral and harness-controlled, adds no noise for human o
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-31, as recommended: option A (`environment-run-context`):
+
+- **Run context:** a run learns its context only from the `PATSTACK_*` variables of the run-context table, validated in `discover`. The user root, the profiles and the report path lie outside the repository.
+- **Run report:** it is assembled for every run and written only when `PATSTACK_RUN_REPORT` names a path.
+- **Unattended runs:** they never ask or write, and undecided work is blocked. Only the run context, never text, can allow recommended options or repository commands.
+
+The run context and the pipeline definition are part of the trusted computing base: a pipeline that the change under review can edit provides no trusted-revision guarantee.
 
 ## Consequences
 
 - `core/KNOWLEDGE-RESOLUTION.md` (area KNR) owns the run-context table, its validation and context containment, and reads `PATSTACK_BASE_REF` for the trusted revision; `core/AUTHORITY.md` (area AUT) owns the threat-model statement, provisional admission in unattended runs and the task-instruction channel; `core/INTERACTION-PROTOCOL.md` (area INT) owns non-interactive behaviour; `core/BOOTSTRAP-PROTOCOL.md` records unattended bootstrap proposals; `core/EXECUTION-PRINCIPLES.md` gates repository commands; `core/RUN-REPORT.md` owns delivery and the operator field.
 - The conformance harness sets these variables for every scenario ([`core/CONFORMANCE.md`](../../core/CONFORMANCE.md)).
-- Choosing option B removes `PATSTACK_ASSUME_RECOMMENDED` and makes assumption the unattended default. Choosing option C moves the run context into adapters and removes non-interactive execution from the core.
+- Option B would have removed `PATSTACK_ASSUME_RECOMMENDED` and made assumption the unattended default. Option C would have moved the run context into adapters and removed non-interactive execution from the core.
+- This decision settles the run context and unattended runs for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-SKL-011, PS-SKL-014
+  - PS-DEC-050
+  - PS-KNR-007, PS-KNR-011, PS-KNR-013, PS-KNR-014
+  - PS-AUT-007, PS-AUT-015
+  - PS-INT-011
+  - PS-BST-009
+  - PS-EXE-005, PS-EXE-006, PS-EXE-012
+  - PS-RPT-002, PS-RPT-008
+  - PS-CNF-004
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-SKL-011, PS-SKL-014
-- PS-DEC-050
-- PS-KNR-007, PS-KNR-011, PS-KNR-013, PS-KNR-014
-- PS-AUT-007, PS-AUT-015
-- PS-INT-011
-- PS-BST-009
-- PS-EXE-005, PS-EXE-006, PS-EXE-012
-- PS-RPT-002, PS-RPT-008
-- PS-CNF-004
+None. This ADR is approved.

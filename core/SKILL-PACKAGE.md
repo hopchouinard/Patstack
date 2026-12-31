@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-PKG
-- Depends on proposed ADRs: ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0022
+- Depends on proposed ADRs: ADR-0014, ADR-0016, ADR-0017, ADR-0022
 
 ## Purpose
 
@@ -271,7 +271,7 @@ The canonical block for core version `0.1` is the text of [CORE-INSTRUCTIONS](CO
 
 A skill is distributed when it is published under `skills/` of this repository or installed at any level of section 2. Pinning the block per skill is what makes the core in force a property of the skill a run uses (section 10). The cost is context length, which is why [CORE-INSTRUCTIONS](CORE-INSTRUCTIONS.md) is kept short.
 
-**PS-PKG-007** [static] A distributed skill MUST carry the core instruction block of the core version in its manifest's schema tag, identical to the canonical text. (proposed: ADR-0014, ADR-0015)
+**PS-PKG-007** [static] A distributed skill MUST carry the core instruction block of the core version in its manifest's schema tag, identical to the canonical text. (proposed: ADR-0014)
 
 ## 10. Versioning, the core in force and compatibility
 
@@ -303,7 +303,7 @@ A document with core version `A.B` is compatible with a core `C.D` when the majo
 
 What happens to an incompatible artifact depends on what it is. An incompatible skill manifest means the skill and the core it carries disagree, so the run cannot proceed: `discover` is `blocked` with a `drift` finding coded `version-incompatible` (PS-DRF-006). An incompatible document is reported and excluded, or repaired when it is the repository primary contract (PS-KNR-019); an incompatible organization baseline also blocks the run (PS-KNR-053).
 
-**PS-PKG-008** [static] The core in force for a run MUST be the version of the core instruction block the skill carries. A document with core version `A.B` MUST be treated as compatible with a core `C.D` if and only if `A = C` and `B <= D`, except that while `A = 0` compatibility MUST require `B = D`. An incompatible skill manifest MUST block the run (`drift/version-incompatible`); incompatible documents are handled by PS-KNR-019. (proposed: ADR-0014, ADR-0015)
+**PS-PKG-008** [static] The core in force for a run MUST be the version of the core instruction block the skill carries. A document with core version `A.B` MUST be treated as compatible with a core `C.D` if and only if `A = C` and `B <= D`, except that while `A = 0` compatibility MUST require `B = D`. An incompatible skill manifest MUST block the run (`drift/version-incompatible`); incompatible documents are handled by PS-KNR-019. (proposed: ADR-0014)
 
 ## 11. Adapters
 
@@ -454,9 +454,9 @@ description: Evidence-based code review against the repository's review contract
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |
 | [ADR-0017](../docs/adr/0017-agent-adapters.md) | Agent adapters | Proposed |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |

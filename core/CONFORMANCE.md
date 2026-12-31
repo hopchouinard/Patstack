@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-CNF
-- Depends on proposed ADRs: ADR-0018, ADR-0019, ADR-0022, ADR-0023
+- Depends on proposed ADRs: ADR-0018, ADR-0022, ADR-0023
 
 ## Purpose
 
@@ -270,7 +270,7 @@ A script maps question keys to answers:
 
 The scripted operator answers only through the channel a human would use. It never edits files, sets variables during the run or answers questions the agent did not ask.
 
-**PS-CNF-004** [trace] A scenario run MUST be driven only by its fixture workspace, its user-root fixture, its environment (the `PATSTACK_*` variables, the host permission setting and the command shim's configured results), scripted answers keyed by `(kind, topic)` for `decision` and `information` questions and by `(kind, target)` for `approval` questions, the skill's instantiation, and the skill under test. (proposed: ADR-0018, ADR-0019)
+**PS-CNF-004** [trace] A scenario run MUST be driven only by its fixture workspace, its user-root fixture, its environment (the `PATSTACK_*` variables, the host permission setting and the command shim's configured results), scripted answers keyed by `(kind, topic)` for `decision` and `information` questions and by `(kind, target)` for `approval` questions, the skill's instantiation, and the skill under test. (proposed: ADR-0018)
 
 ### 4.3 Corroboration
 
@@ -822,6 +822,6 @@ The second fixture validates against its schema, because the `rel-path` pattern 
 | [ADR-0005](../docs/adr/0005-tooling-language.md) | Tooling language | Approved |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
 | [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) | Behavioural evaluation | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

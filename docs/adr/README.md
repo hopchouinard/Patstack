@@ -2,7 +2,7 @@
 
 This directory records the decisions that shape Pat Stack, and the proposals still waiting for one. Each ADR is a Markdown file whose front matter is a decision record in the format of [`core/DECISION-RECORDS.md`](../../core/DECISION-RECORDS.md), so the framework's own decisions use the same structure it asks skills to use. Each ADR also follows the interaction protocol ([`core/INTERACTION-PROTOCOL.md`](../../core/INTERACTION-PROTOCOL.md)): it searches existing answers first, presents at least two viable options, recommends one with a rationale, and leaves room for an option the maintainer describes.
 
-Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 are decisions. Every other ADR is a proposal, and core 0.1 as a whole is still a draft: of its normative text, only what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0024 about profile applicability and ADR-0025 about invalid organization baselines has been decided. A requirement that depends in any part on a proposed ADR ends with a proposed marker naming those ADRs ([`core/README.md`](../../core/README.md), PS-GEN-003); the marker shows which decision would change the requirement, not whether the requirement is a proposal. The core stays at version `0.x` while any ADR it depends on is proposed.
+Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019, ADR-0024 and ADR-0025 are decisions. Every other ADR is a proposal, and core 0.1 as a whole is still a draft: of its normative text, only what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution, ADR-0015 about versioning and compatibility, ADR-0019 about the run context and unattended runs, ADR-0024 about profile applicability and ADR-0025 about invalid organization baselines has been decided. A requirement that depends in any part on a proposed ADR ends with a proposed marker naming those ADRs ([`core/README.md`](../../core/README.md), PS-GEN-003); the marker shows which decision would change the requirement, not whether the requirement is a proposal. The core stays at version `0.x` while any ADR it depends on is proposed.
 
 To start a new ADR, copy [the template](0000-template.md).
 
@@ -22,13 +22,13 @@ To start a new ADR, copy [the template](0000-template.md).
 | [ADR-0010](0010-authority-and-precedence.md) | Authority and precedence | Approved | `patstack.authority-and-precedence` | 2026-12-29 |
 | [ADR-0011](0011-trusted-revision.md) | Trusted revision | Approved | `patstack.trusted-revision` | 2026-12-29 |
 | [ADR-0012](0012-exceptions.md) | Exceptions | Approved | `patstack.exceptions` | 2026-12-29 |
-| [ADR-0013](0013-profile-distribution.md) | Profile distribution | Proposed | `patstack.profile-distribution` | 2026-12-03 |
+| [ADR-0013](0013-profile-distribution.md) | Profile distribution | Approved | `patstack.profile-distribution` | 2026-12-31 |
 | [ADR-0014](0014-core-instruction-delivery.md) | Core instruction delivery | Proposed | `patstack.core-instruction-delivery` | 2026-12-03 |
-| [ADR-0015](0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed | `patstack.versioning-and-compatibility` | 2026-12-03 |
+| [ADR-0015](0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved | `patstack.versioning-and-compatibility` | 2026-12-31 |
 | [ADR-0016](0016-contract-migrations.md) | Contract migrations | Proposed | `patstack.contract-migrations` | 2026-12-03 |
 | [ADR-0017](0017-agent-adapters.md) | Agent adapters | Proposed | `patstack.agent-adapters` | 2026-12-03 |
 | [ADR-0018](0018-behavioural-evaluation.md) | Behavioural evaluation | Proposed | `patstack.behavioural-evaluation` | 2026-12-03 |
-| [ADR-0019](0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed | `patstack.run-context-and-unattended-runs` | 2026-12-03 |
+| [ADR-0019](0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved | `patstack.run-context-and-unattended-runs` | 2026-12-31 |
 | [ADR-0020](0020-host-memory-files.md) | Host memory files | Proposed | `patstack.host-memory-files` | 2026-12-03 |
 | [ADR-0021](0021-shared-vendor-filenames.md) | Shared vendor filenames | Proposed | `patstack.shared-vendor-filenames` | 2026-12-03 |
 | [ADR-0022](0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed | `patstack.question-rendering-and-limits` | 2026-12-03 |
@@ -45,7 +45,6 @@ Question numbers are never reused, so gaps are questions already [answered](#ans
 | # | Question | Options | Recommended | ADR |
 |---|---|---|---|---|
 | Q4 | Where do repository decision records sit? | A fenced blocks in the contract body; B front matter array; C one file per record | A; revisit if a contract passes roughly 50 records | [ADR-0007](0007-decision-record-placement.md) |
-| Q7 | One core version for everything, or separate document-format versions, and which schema namespace? | A one `MAJOR.MINOR` core version, exact minor in 0.x, `urn:patstack:schema:<stem>:<core-version>`; D separate format versions; E a domain or repository URL the maintainer controls for `$id` | A now; D if lockstep upgrades bite; E when a domain exists | [ADR-0015](0015-versioning-and-compatibility.md) |
 | Q8 | Do repository `AGENTS.md` and `CLAUDE.md` carry any authority? | A no, observation only, importable through bootstrap (hosts still inject them); B yes, as `project`; C user-level ones as `preference` | A | [ADR-0020](0020-host-memory-files.md) |
 
 ### Answered questions
@@ -57,6 +56,7 @@ Question numbers are never reused, so gaps are questions already [answered](#ans
 | Q3 | Where do exceptions to organization mandates live? | In a repository contract, valid only from the trusted revision, with a required expiry; `approved` only by a merged human edit, by an approver the organization names | [ADR-0012](0012-exceptions.md) |
 | Q5 | Which tooling language for the next phase? | TypeScript on Node LTS | [ADR-0005](0005-tooling-language.md) |
 | Q6 | Does the maintainer work for several organizations on one machine, and which profiles apply where? | No, one organization on several machines; every installed profile applies to every run | [ADR-0024](0024-profile-applicability.md) |
+| Q7 | One core version for everything, or separate document-format versions, and which schema namespace? | One `MAJOR.MINOR` core version for the core and its schemas, matched exactly during 0.x, with `urn:patstack:schema:<stem>:<core-version>` as `$id`; reviewed before core 0.2 ships | [ADR-0015](0015-versioning-and-compatibility.md) |
 | Q9 | Must the user root (personal preferences) be a version-control working copy? | No, it is optional | [ADR-0009](0009-knowledge-locations-and-discovery.md) |
 | Q10 | Does reference-skill work wait for a validator and resolver? | Yes: the shared runtime of INTENT Phase 2 comes before the reference skills of Phase 3 | [ADR-0005](0005-tooling-language.md) |
 

@@ -4,7 +4,7 @@
 - Normative: no
 - Core version: 0.1
 
-This directory holds the JSON Schemas of Pat Stack core 0.1 and the fixtures that pin their behaviour. The schemas are part of the core (they are released with `core/` under one core version, PS-GEN-006), but this README is informative: it explains how the schemas are organized, what they enforce, and how the fixtures are built and verified. The schemas are a draft, like the rest of core 0.1, and a proposal except where they encode the document representation decided by ADR-0006, the manifest format decided by ADR-0008, the contract types, authority levels, conflict resolutions and trust levels decided by ADR-0009, ADR-0010 and ADR-0011, and the exception fields decided by ADR-0012. Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 are decisions; every design choice the schemas encode that depends on a proposed ADR is named below and in each schema's `$comment`.
+This directory holds the JSON Schemas of Pat Stack core 0.1 and the fixtures that pin their behaviour. The schemas are part of the core (they are released with `core/` under one core version, PS-GEN-006), but this README is informative: it explains how the schemas are organized, what they enforce, and how the fixtures are built and verified. The schemas are a draft, like the rest of core 0.1, and a proposal except where they encode the document representation decided by ADR-0006, the manifest format decided by ADR-0008, the contract types, authority levels, conflict resolutions and trust levels decided by ADR-0009, ADR-0010 and ADR-0011, the exception fields decided by ADR-0012, the profiles and baseline versions decided by ADR-0013, the schema tags and `$id` scheme decided by ADR-0015, and the run context decided by ADR-0019. Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019, ADR-0024 and ADR-0025 are decisions; every design choice the schemas encode that depends on a proposed ADR is named below and in each schema's `$comment`.
 
 ## Contents
 
@@ -24,12 +24,12 @@ This directory holds the JSON Schemas of Pat Stack core 0.1 and the fixtures tha
 
 | File | `$id` | Schema tag (`patstack`) | Validates | Semantics owned by | Proposed in |
 |---|---|---|---|---|---|
-| `common.schema.json` | `urn:patstack:schema:common:0.1` | (none) | Nothing by itself: `$defs` only | `core/GLOSSARY.md` lists the same values in prose (PS-GEN-005) | ADR-0015 (`$id` scheme) |
-| `skill-manifest.schema.json` | `urn:patstack:schema:skill-manifest:0.1` | `skill-manifest/0.1` | A skill manifest (`patstack.yaml`) | `core/SKILL-PACKAGE.md` (PS-PKG-002) | ADR-0015 |
-| `contract.schema.json` | `urn:patstack:schema:contract:0.1` | `contract/0.1` | The front matter of an information contract | `core/INFORMATION-CONTRACTS.md` (PS-CNT-001) | ADR-0015 |
-| `baseline.schema.json` | `urn:patstack:schema:baseline:0.1` | `baseline/0.1` | The front matter of a baseline (profile baseline or reference standard) | `core/INFORMATION-CONTRACTS.md` (PS-CNT-008) | ADR-0013, ADR-0015 |
-| `decision-record.schema.json` | `urn:patstack:schema:decision-record:0.1` | `decision-record/0.1` (standalone records only) | One decision record: a `patstack-decision` block, a standalone record, or ADR front matter | `core/DECISION-RECORDS.md` (PS-DEC-001) | ADR-0007, ADR-0015 |
-| `run-report.schema.json` | `urn:patstack:schema:run-report:0.1` | `run-report/0.1` | The run report of one run | `core/RUN-REPORT.md` (PS-RPT-001) | ADR-0015, ADR-0019, ADR-0023 |
+| `common.schema.json` | `urn:patstack:schema:common:0.1` | (none) | Nothing by itself: `$defs` only | `core/GLOSSARY.md` lists the same values in prose (PS-GEN-005) | (none) |
+| `skill-manifest.schema.json` | `urn:patstack:schema:skill-manifest:0.1` | `skill-manifest/0.1` | A skill manifest (`patstack.yaml`) | `core/SKILL-PACKAGE.md` (PS-PKG-002) | (none) |
+| `contract.schema.json` | `urn:patstack:schema:contract:0.1` | `contract/0.1` | The front matter of an information contract | `core/INFORMATION-CONTRACTS.md` (PS-CNT-001) | (none) |
+| `baseline.schema.json` | `urn:patstack:schema:baseline:0.1` | `baseline/0.1` | The front matter of a baseline (profile baseline or reference standard) | `core/INFORMATION-CONTRACTS.md` (PS-CNT-008) | (none) |
+| `decision-record.schema.json` | `urn:patstack:schema:decision-record:0.1` | `decision-record/0.1` (standalone records only) | One decision record: a `patstack-decision` block, a standalone record, or ADR front matter | `core/DECISION-RECORDS.md` (PS-DEC-001) | ADR-0007 |
+| `run-report.schema.json` | `urn:patstack:schema:run-report:0.1` | `run-report/0.1` | The run report of one run | `core/RUN-REPORT.md` (PS-RPT-001) | ADR-0023 |
 
 `common.schema.json` is the only machine definition of each enumeration and identifier pattern: the 30 machine enumerations of the glossary (stage, mode, scope, authority, trust, force, statuses, kinds, codes, severities, outcomes and the rest, each with its values in canonical order) and the identifier patterns (`kebab-id`, `contract-type`, `baseline-source`, `topic`, `item-id`, `path-token`, `item-ref`, `task-token`, `proposal-item-ref`, `core-version`, `semver`, `date`, `rel-path`, `steps-path`, the run-local ids, the requirement, check, scenario and rubric ids, and the domain finding code), plus `argv`, `option` and the five schema tags. No other schema repeats a common enumeration; they reference it. Where a schema needs a subset of one (the binding authority levels used by run report invariant I12, the two writable scopes of a write, the stages a source can be loaded in), it intersects the common enumeration with the subset and cites the requirement that defines the subset. The run report has one small list of its own that is not a glossary enumeration: the kinds a source can have.
 
@@ -37,7 +37,7 @@ The schema tag selects the schema: a standalone data document carries `patstack:
 
 ## Identifiers and cross-file references
 
-Every `$id` is a URN of the form `urn:patstack:schema:<stem>:<core-version>`, where the stem is the file name without `.schema.json` (scheme proposed in ADR-0015, which also records the alternative of a URL namespace). Cross-file references use the full URN, for example:
+Every `$id` is a URN of the form `urn:patstack:schema:<stem>:<core-version>`, where the stem is the file name without `.schema.json` (scheme decided by ADR-0015, which also records the alternative of a URL namespace). Cross-file references use the full URN, for example:
 
 ```json
 { "$ref": "urn:patstack:schema:common:0.1#/$defs/topic" }
@@ -47,7 +47,7 @@ A URN is not retrievable, so a validator preloads all six schemas into its regis
 
 ## Serialization neutrality and YAML input
 
-The schemas validate the data model, not a file format, so an instance with the same data validates identically whether it was authored in YAML or JSON. Manifests are YAML (ADR-0008, approved), and contract, baseline and standalone record metadata is YAML front matter (ADR-0006, approved). Run reports are JSON, which is still a proposal (ADR-0019, ADR-0023). Two valid fixtures exist only to prove neutrality: `valid/skill-manifest/004-json-form.json` and `valid/decision-record/007-json-form.json` carry the same data as their YAML siblings.
+The schemas validate the data model, not a file format, so an instance with the same data validates identically whether it was authored in YAML or JSON. Manifests are YAML (ADR-0008, approved), and contract, baseline and standalone record metadata is YAML front matter (ADR-0006, approved). Run reports are JSON, which is still a proposal (ADR-0023). Two valid fixtures exist only to prove neutrality: `valid/skill-manifest/004-json-form.json` and `valid/decision-record/007-json-form.json` carry the same data as their YAML siblings.
 
 YAML input is read under the Pat Stack YAML subset with YAML 1.2 core-schema results (PS-GEN-008, ADR-0006). Because the schemas type versions and dates as strings, the difference between YAML 1.2 and YAML 1.1 parsers is visible at validation time. These fixtures pin the YAML 1.2 result:
 
@@ -106,10 +106,10 @@ Every valid fixture is schema-valid and fails no check. Every invalid fixture te
 | `skill-manifest` | 4 | 17 | The `code-review` manifest (`valid/skill-manifest/002-code-review.yaml`, the manifest every run report fixture is checked against); an `interaction` block (PS-SKL-010); `persist` with steps (PS-PKG-014); two schema-valid manifests that fail CHK-005 and CHK-009 with CHK-014; a contract type and a tool id declared twice (CHK-002) |
 | `contract` | 17 | 34 | A pending supersession, one whose new record was rejected, and derived records kept as history (valid); a supersession by a record that is only proposed (CHK-028); an impossible date and a baseline source named twice (CHK-020); a schema tag inside an embedded record (CHK-025); a placeholder in the front matter (CHK-022); a settled supersession without its back-reference (CHK-028); CRLF line endings, `###` subheadings in `## Rules` a withdrawn rule, a wrapped rule, mixed list markers, nested rules, nested or lone list markers, empty checkboxes, and a contract holding only guidance (valid); eight extraction-grammar violations (BOM, unclosed front matter, tilde fence, decision block in a list or a blockquote, unclosed block before a decision, misspelled info string, a number alone on a line) failing CHK-019; four malformed rule labels, one in a paragraph and one outside `## Rules` failing CHK-023; a record after inline code that looks like a fence, read and failing CHK-024; self-declared authority and scope; the banned status `accepted` |
 | `baseline` | 2 | 4 | An organization baseline with `exception_approvers` and a reference standard; a record without `force` (CHK-034) |
-| `decision-record` | 10 | 15 | Proposed and approved ADR front matter, copied from ADR-0015 and ADR-0001; an option with a canonical `value`; a shell-string command; two schema-valid records that fail CHK-027, and one with an impossible date that fails CHK-025 |
+| `decision-record` | 10 | 15 | Proposed and approved ADR front matter, copied from ADR-0018 and ADR-0001; an option with a canonical `value`; a shell-string command; two schema-valid records that fail CHK-027, and one with an impossible date that fails CHK-025 |
 | `run-report` | 14 | 17 | Partial blocking, a run blocked in `discover` by an invalid, a misnamed or a misplaced organization baseline, the single `patstack.provisional` question in `discover`, an approval with `answer.excluded`, a repository command approved in `validate`, a bootstrap proposal accepted `task-only`, a blocking finding based on one of its items, and a topic resolved differently for some paths; eleven schema-valid reports that fail CHK-040, CHK-041, CHK-042, CHK-044, CHK-045, CHK-046, CHK-048, CHK-050 or CHK-053 |
 
-The names and people in fixtures (`acme-eng`, Jane Doe, Alex Martin) are invented, except in the two ADR fixtures: `valid/decision-record/006-adr-proposed.yaml` and `valid/decision-record/008-adr-approved.yaml` are copies of the front matter of [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) and [ADR-0001](../docs/adr/0001-licence.md). When either ADR's front matter changes, its fixture changes with it.
+The names and people in fixtures (`acme-eng`, Jane Doe, Alex Martin) are invented, except in the two ADR fixtures: `valid/decision-record/006-adr-proposed.yaml` and `valid/decision-record/008-adr-approved.yaml` are copies of the front matter of [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) and [ADR-0001](../docs/adr/0001-licence.md). When either ADR's front matter changes, its fixture changes with it.
 
 ### Contexts
 
@@ -184,4 +184,4 @@ The fixtures that predate the validator were verified by hand, with software tha
 - Change an enumeration or identifier pattern only in `common.schema.json`, and change `core/GLOSSARY.md` in the same pull request (CHK-060).
 - Add one fixture per new mechanism, valid or invalid, and its `EXPECTATIONS.json` entry; never rename an existing fixture, because other documents cite fixtures by path.
 - Keep every new property's `$comment` citing the requirement that owns it, and name any new rule JSON Schema cannot express in the schema's top-level `$comment` with its check.
-- A change of shape is a change of the core version, and every `$id` and schema tag moves together (PS-GEN-006, proposed in ADR-0015).
+- A change of shape is a change of the core version, and every `$id` and schema tag moves together (PS-GEN-006, decided by ADR-0015).
