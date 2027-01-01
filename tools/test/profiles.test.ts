@@ -58,6 +58,9 @@ describe('scanProfiles', () => {
     [ORG, ORG],
     [TEAM, TEAM],
     ['profiles/Organization', 'profiles/Organization'],
+    ['organization/acme/REVIEW.md', 'organization'],
+    ['Team/web/REVIEW.md', 'Team'],
+    ['organization/team/REVIEW.md', 'organization'],
   ])('reports what was meant to hold profiles: %s', (file, named) => {
     expect(scan({ [file]: 'x' })).toEqual(misspelled(named));
   });
@@ -80,6 +83,8 @@ describe('scanProfiles', () => {
         'bin/patstack': '',
         'lib/patstack/core/README.md': '',
         'notes/team': 'a file',
+        organization: 'a file',
+        '.team/web/REVIEW.md': '',
         'REVIEW.md': '',
         '.old/organization/acme/REVIEW.md': '',
         'profiles/README.md': '',
@@ -96,11 +101,26 @@ describe('scanProfiles', () => {
     },
   );
 
+  it.skipIf(process.getuid?.() === 0)(
+    'reports a level in the user root that cannot be listed',
+    () => {
+      const user = tree({ 'organization/acme/REVIEW.md': '' });
+      expect(closed(user, 'organization')).toEqual(misspelled('organization'));
+    },
+  );
+
   it('does not look into a directory that leads into the repository', () => {
     const repo = tree({ 'shared/organization/acme/REVIEW.md': '' });
     const user = tree({});
     link(join(repo, 'shared'), user, 'shared');
     expect(scanProfiles(user, repo)).toEqual(NOTHING);
+  });
+
+  it('reports a level in the user root by its name, without looking into it', () => {
+    const repo = tree({ 'shared/acme/REVIEW.md': '' });
+    const user = tree({});
+    link(join(repo, 'shared'), user, 'organization');
+    expect(scanProfiles(user, repo)).toEqual(misspelled('organization'));
   });
 
   it('gives each profile with its real path and files, organization first, by id', () => {

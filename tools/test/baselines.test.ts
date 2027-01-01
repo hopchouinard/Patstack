@@ -93,10 +93,14 @@ describe('loadBaselines', () => {
   });
 
   // KNOWLEDGE-RESOLUTION section 3.2 rule 10.
-  it.each(['Profiles/organization', 'profiles/organisation'])('rejects %s', (level) => {
+  it.each([
+    ['Profiles/organization', 'Profiles'],
+    ['profiles/organisation', 'profiles/organisation'],
+    ['organization', 'organization'],
+  ])('rejects %s', (level, named) => {
     const { code, message } = toolError(() => load({ [`${level}/acme/REVIEW.md`]: 'never read' }));
     expect(code).toBe('invalid-baseline');
-    expect(message).toContain(`user:${level.startsWith('P') ? 'Profiles' : level} is not`);
+    expect(message).toContain(`user:${named} is not`);
   });
 
   it('counts a misplaced link to a file', () => {

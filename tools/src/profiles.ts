@@ -197,9 +197,11 @@ export function surveyProfiles(
   const resemblesProfiles = (name: string): boolean => {
     const path = join(user, name);
     if (name.toLowerCase() === 'profiles') return name !== 'profiles' || examine(path) === 'file';
+    if (examine(path) !== 'directory') return false;
+    if (isLevelName(name)) return true; // the level `profiles/` was forgotten
     try {
       // What leads into the repository is not looked into (PS-KNR-014).
-      if (examine(path) !== 'directory' || (repo !== null && leadsInside(repo, path))) return false;
+      if (repo !== null && leadsInside(repo, path)) return false;
     } catch {
       return false;
     }
@@ -214,7 +216,7 @@ export function surveyProfiles(
   const visible = open(user, null, location('user', null, '').token).filter(
     (name) => !name.startsWith('.'),
   );
-  // A misspelled directory would take its mandates along unseen (section 3.2 rule 10).
+  // A misspelled or misplaced directory would take its mandates along unseen (section 3.2 rule 10).
   visible.filter(resemblesProfiles).forEach(misspelled);
   // Each directory is found in the listing of the one above, so that letter case counts.
   if (visible.includes('profiles')) {

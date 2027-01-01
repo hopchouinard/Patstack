@@ -539,9 +539,12 @@ describe('the user root and the profiles', () => {
     expect(result.mode).toBe('policy-bootstrap');
   });
 
-  it('blocks on a misspelled profile directory, and says where profiles belong', () => {
-    const place = 'user:profiles/organisation';
-    const { run } = world({ user: { 'profiles/organisation/acme/REVIEW.md': baseline('acme') } });
+  it.each([
+    ['a misspelled profile directory', 'profiles/organisation'],
+    ['a level of profiles directly in the user root', 'organization'],
+  ])('blocks on %s, and says where profiles belong', (_, directory) => {
+    const place = `user:${directory}`;
+    const { run } = world({ user: { [`${directory}/acme/REVIEW.md`]: baseline('acme') } });
     const result = stopped(run(), 'blocked');
     expect(evidence(result, 'schema-invalid')).toEqual([
       `${place} is not a directory profiles/organization/ or profiles/team/, the places of profiles`,
