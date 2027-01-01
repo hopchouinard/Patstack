@@ -18,6 +18,7 @@ const isMust = (keyword: string): boolean => keyword === 'MUST' || keyword === '
 const PROBLEMS = {
   misplaced: 'is outside every profile',
   'not-a-profile-id': 'is no profile id',
+  'not-a-place': 'is not profiles/organization/ or profiles/team/, where profiles are read',
 };
 
 /** What keeps a baseline from being seen at all. A team profile carries no mandate. */

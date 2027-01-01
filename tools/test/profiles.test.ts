@@ -39,13 +39,88 @@ describe('scanProfiles', () => {
     for (const under of ['file/under', 'file/under/deeper']) {
       expect(scanProfiles(join(tree({ file: '' }), under), null)).toEqual(NOTHING);
     }
-    expect(scan({ profiles: 'x' })).toEqual(NOTHING);
-    expect(scan({ [ORG]: 'x', [TEAM]: 'x' })).toEqual(NOTHING);
   });
 
-  it('compares the names of the directories exactly', () => {
-    expect(scan({ 'Profiles/organization/acme/REVIEW.md': '' })).toEqual(NOTHING);
-    expect(scan({ 'profiles/Team/web/REVIEW.md': '' })).toEqual(NOTHING);
+  const misspelled = (...paths: string[]): ProfileScan => ({
+    ...NOTHING,
+    problems: paths.map((path) => problem(null, 'not-a-place', `user:${path}`)),
+  });
+
+  it.each([
+    ['Profiles/organization/acme/REVIEW.md', 'Profiles'],
+    ['PROFILES', 'PROFILES'],
+    ['profile/organization/acme/REVIEW.md', 'profile'],
+    ['profile/Team/web/REVIEW.md', 'profile'],
+    ['profiles', 'profiles'],
+    ['profiles/Team/web/REVIEW.md', 'profiles/Team'],
+    ['profiles/organisation/acme/REVIEW.md', 'profiles/organisation'],
+    ['profiles/acme/REVIEW.md', 'profiles/acme'],
+    [ORG, ORG],
+    [TEAM, TEAM],
+    ['profiles/Organization', 'profiles/Organization'],
+    ['organization/acme/REVIEW.md', 'organization'],
+    ['Team/web/REVIEW.md', 'Team'],
+    ['organization/team/REVIEW.md', 'organization'],
+  ])('reports what was meant to hold profiles: %s', (file, named) => {
+    expect(scan({ [file]: 'x' })).toEqual(misspelled(named));
+  });
+
+  it('reports a misspelled directory beside a right one, and keeps the right one', () => {
+    const found = scan({ [`${ORG}/acme/REVIEW.md`]: '', 'profiles/org/zeta/REVIEW.md': '' });
+    expect(names(found)).toEqual([['REVIEW.md']]);
+    expect(found.problems).toEqual(misspelled('profiles/org').problems);
+  });
+
+  it('reports a link that leads nowhere in the place of a level', () => {
+    const user = tree({ 'profiles/note.txt': '' });
+    link('nowhere', user, 'profiles/organisation');
+    expect(scanProfiles(user, null)).toEqual(misspelled('profiles/organisation'));
+  });
+
+  it('leaves everything else in the user root and in profiles/ alone', () => {
+    expect(
+      scan({
+        'bin/patstack': '',
+        'lib/patstack/core/README.md': '',
+        'notes/team': 'a file',
+        organization: 'a file',
+        '.team/web/REVIEW.md': '',
+        'REVIEW.md': '',
+        '.old/organization/acme/REVIEW.md': '',
+        'profiles/README.md': '',
+        'profiles/.git/config': '',
+      }),
+    ).toEqual(NOTHING);
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'leaves a directory of the user root that cannot be listed alone',
+    () => {
+      const user = tree({ 'profile/organization/acme/REVIEW.md': '' });
+      expect(closed(user, 'profile')).toEqual(NOTHING);
+    },
+  );
+
+  it.skipIf(process.getuid?.() === 0)(
+    'reports a level in the user root that cannot be listed',
+    () => {
+      const user = tree({ 'organization/acme/REVIEW.md': '' });
+      expect(closed(user, 'organization')).toEqual(misspelled('organization'));
+    },
+  );
+
+  it('does not look into a directory that leads into the repository', () => {
+    const repo = tree({ 'shared/organization/acme/REVIEW.md': '' });
+    const user = tree({});
+    link(join(repo, 'shared'), user, 'shared');
+    expect(scanProfiles(user, repo)).toEqual(NOTHING);
+  });
+
+  it('reports a level in the user root by its name, without looking into it', () => {
+    const repo = tree({ 'shared/acme/REVIEW.md': '' });
+    const user = tree({});
+    link(join(repo, 'shared'), user, 'organization');
+    expect(scanProfiles(user, repo)).toEqual(misspelled('organization'));
   });
 
   it('gives each profile with its real path and files, organization first, by id', () => {

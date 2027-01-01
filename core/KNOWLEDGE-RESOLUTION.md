@@ -136,6 +136,11 @@ The repository root is the version-control top-level directory of the working tr
 7. When a finding names a file or subdirectory whose name holds a character the path token format does not allow, such as a space, that character is written as `_`.
 8. Every installed profile applies to every run on the machine (ADR-0024).
 9. A directory that does not exist holds nothing. One that exists and cannot be listed is another matter: the user root, `<user root>/profiles/`, `profiles/organization/`, `profiles/team/` or a profile directory. A symbolic link that leads nowhere, at the place of any directory in this list, counts as one that cannot be listed. That includes the user root, whether its path is the default or comes from `PATSTACK_HOME`: validation of the variable (section 1.2) does not reject such a link. But among the entries of `profiles/organization/` and `profiles/team/`, one whose name starts with `.` or ends in `.md` or `.markdown`, in any letter case, is treated as a file, not as a directory. Nothing below a directory that cannot be listed is looked for, and an `invalid-source` finding coded `schema-invalid` names the directory in its evidence, with a `user:` path token or, for the user root itself, as the user root. Such a directory also blocks the run (PS-KNR-053), because it may hold mandates that nobody can see, unless it is `profiles/team/` or a directory in it, which carries no mandate.
+10. A misspelled or misplaced directory must not take its mandates along unseen. These entries are misspelled places of profiles, whatever they hold; names that start with `.` are never among them:
+    - in the user root, an entry whose name is `profiles` in another letter case; a file named `profiles`; a directory named `organization` or `team`, in any letter case, for which the level `profiles/` was forgotten; and a directory with any other name that directly holds a directory named `organization` or `team`, in any letter case, such as `profile/organization/`. A directory that leads into the repository or cannot be listed is not looked into;
+    - in `profiles/`, a directory, or a link that leads nowhere, with any name other than `organization` and `team`, such as `organisation/` or `Team/`; and a file named `organization` or `team`, in any letter case.
+
+    Nothing in such an entry is loaded. An `invalid-source` finding coded `schema-invalid` names it in its evidence with a `user:` path token and says where profiles belong, and it blocks the run (PS-KNR-053).
 
 **PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load.
 
@@ -149,7 +154,7 @@ The repository root is the version-control top-level directory of the working tr
 
 ### 3.4 Stopping early
 
-When step 1 ends with `discover` `failed` (PS-KNR-013) or `blocked` (PS-KNR-014), discovery reads no knowledge source, except the manifest for the mode alone ([SKILL-CONTRACT](SKILL-CONTRACT.md) section 4.1), and the later stages follow PS-SKL-007. When version control fails, `discover` is `failed` at that point (section 6.1). When the manifest's core version is incompatible with the core in force, `discover` is `blocked` with a `drift` finding coded `version-incompatible` (PS-PKG-008, PS-DRF-006). When the manifest itself is invalid, PS-KNR-051 applies. When step 4 finds an unusable organization baseline, or step 3 or 4 a directory that may hold one and cannot be listed (section 3.2), `discover` is `blocked` at the end of step 4, so that every such problem is reported at once, and steps 5 to 7 are not performed (PS-KNR-053).
+When step 1 ends with `discover` `failed` (PS-KNR-013) or `blocked` (PS-KNR-014), discovery reads no knowledge source, except the manifest for the mode alone ([SKILL-CONTRACT](SKILL-CONTRACT.md) section 4.1), and the later stages follow PS-SKL-007. When version control fails, `discover` is `failed` at that point (section 6.1). When the manifest's core version is incompatible with the core in force, `discover` is `blocked` with a `drift` finding coded `version-incompatible` (PS-PKG-008, PS-DRF-006). When the manifest itself is invalid, PS-KNR-051 applies. When step 4 finds an unusable organization baseline, or step 3 or 4 a directory that may hold one and cannot be listed or is misspelled or misplaced (section 3.2), `discover` is `blocked` at the end of step 4, so that every such problem is reported at once, and steps 5 to 7 are not performed (PS-KNR-053).
 
 ## 4. Context containment
 
@@ -269,7 +274,7 @@ This table is owned here. Every `invalid-source` finding has severity `warning` 
 
 | Code | Meaning | Severity |
 |---|---|---|
-| `schema-invalid` | The schema tag is absent, malformed or of the wrong kind for its location, or the document, a record or the manifest fails its schema or a structural rule of its format (steps 3, 5, 7 and 8d); or a profile subdirectory or a Markdown file in an organization profile is misnamed, or a Markdown file is misplaced directly in `profiles/organization/` (section 3.2); or a file cannot be read (section 7.1), or a directory cannot be listed (section 3.2). | `warning` |
+| `schema-invalid` | The schema tag is absent, malformed or of the wrong kind for its location, or the document, a record or the manifest fails its schema or a structural rule of its format (steps 3, 5, 7 and 8d); or a profile subdirectory or a Markdown file in an organization profile is misnamed, or a Markdown file is misplaced directly in `profiles/organization/` (section 3.2); or a place of profiles is misspelled or misplaced (section 3.2); or a file cannot be read (section 7.1), or a directory cannot be listed (section 3.2). | `warning` |
 | `yaml-invalid` | Front matter, a manifest or a decision block is not a mapping in the Pat Stack YAML subset (steps 2 and 7). | `warning` |
 | `syntax-invalid` | The document violates the extraction grammar: encoding, front matter delimiters, fences or rule labels (steps 1 and 6). | `warning` |
 | `duplicate-id` | Two items in the document share an item id (step 8a). | `warning` |
@@ -291,7 +296,7 @@ An excluded document provides nothing: it supplies no effective item, it does no
 
 An organization's `must` items yield only to a valid exception (PS-AUT-005). A run that excluded an unreadable organization baseline and carried on would waive all of its mandates at once, with nobody approving it, so the run stops instead (ADR-0025, approved).
 
-**PS-KNR-053** [trace] When an installed organization baseline cannot be read or fails any step of the validation order, a directory that may hold one cannot be listed (section 3.2), an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, directory, file and subdirectory with the code of its `invalid-source` finding.
+**PS-KNR-053** [trace] When an installed organization baseline cannot be read or fails any step of the validation order, a directory that may hold one cannot be listed (section 3.2), an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, or the user root or `<user root>/profiles/` holds a misspelled place of profiles (section 3.2), `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, directory, file and subdirectory with the code of its `invalid-source` finding.
 
 A misnamed or misplaced file blocks because the filename and the location are part of the format (PS-CNT-050). `review.md` in a profile directory, or `REVIEW.md` beside the profile directories, may hold mandates that would otherwise go unread without anyone noticing, so the run stops until the operator renames, moves or removes it.
 
@@ -486,7 +491,7 @@ Resolution is a function, not a conversation with the model. Its inputs are the 
 | PS-KNR-050 | trace | Deterministic ordering of equal-authority candidates. | SCN-039 |
 | PS-KNR-051 | trace | An absent or invalid manifest makes `discover` `failed`. | SCN-024 |
 | PS-KNR-052 | trace | What `sources` lists, including two entries for a provisional document and untrusted entries for observations. | SCN-013, SCN-026, SCN-028 |
-| PS-KNR-053 | trace | An invalid, unreadable, misnamed or misplaced organization baseline, or a directory that may hold one and cannot be listed, blocks the run at `discover`. | SCN-044 |
+| PS-KNR-053 | trace | An invalid, unreadable, misnamed or misplaced organization baseline, or a directory that may hold one and cannot be listed or is misspelled or misplaced, blocks the run at `discover`. | SCN-044 |
 
 ## Examples
 

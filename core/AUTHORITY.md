@@ -44,7 +44,7 @@ Pat Stack protects against:
 - **Unreviewed changes acquiring authority.** A branch that edits its own contract does not thereby relax the policy that governs it: unattended runs read the trusted revision only, and interactive runs make the choice explicit and recorded (PS-AUT-006, PS-AUT-007).
 - **Accidental scope promotion.** A task answer does not become repository policy, and a personal preference does not become organization policy, without a separate explicit choice and the write rights of section 12 (PS-AUT-010, PS-INT-009).
 - **Silent drift.** Divergence between knowledge and what it tracks is reported, never applied silently ([GOVERNANCE-DRIFT](GOVERNANCE-DRIFT.md)).
-- **Silent loss of mandates.** An organization baseline that cannot be read, or that discovery would miss because its file is misnamed or misplaced, stops the run instead of dropping out of it (PS-KNR-053).
+- **Silent loss of mandates.** An organization baseline that cannot be read, or that discovery would miss because its file is misnamed or misplaced or a directory above it is misspelled or misplaced (KNOWLEDGE-RESOLUTION section 3.2), stops the run instead of dropping out of it (PS-KNR-053).
 - **A repository supplying its own policy.** Profiles load only from the user root, and the user root, profiles and run report path cannot resolve inside the repository (PS-KNR-010, PS-KNR-014).
 
 Pat Stack does not protect against an operator who controls the machine. That operator can edit the user root, install or remove profiles, set the run context and answer every question. Pat Stack makes those acts explicit and recorded; it does not prevent them.
@@ -266,7 +266,7 @@ The finding codes below are owned here. Their severities are fixed and enforced 
 | `no-trusted-revision` | A non-interactive run in a repository that has a remote but no determinable trusted revision; `discover` is then `blocked`, and the evidence names `PATSTACK_BASE_REF` (PS-AUT-007). | `blocking` |
 | `effects-exceeded` | An effect of `execute` beyond the manifest's `effects` without an approved escalation (PS-EXE-006). | `blocking` |
 | `context-in-repository` | The user root, a profile directory, a user contract or baseline file that discovery reads, or the run report path leads into the repository, or through a link inside it; `discover` is then `blocked` (PS-KNR-014). | `blocking` |
-| `organization-baseline-invalid` | An installed organization baseline that cannot be read or fails validation, a misnamed Markdown file in an organization profile, a misplaced one directly in `profiles/organization/`, an organization profile directory whose name is not a profile id, or a directory that may hold such a baseline and cannot be listed; `discover` is then `blocked` (PS-KNR-053). | `blocking` |
+| `organization-baseline-invalid` | An installed organization baseline that cannot be read or fails validation, a misnamed Markdown file in an organization profile, a misplaced one directly in `profiles/organization/`, an organization profile directory whose name is not a profile id, or a directory that may hold such a baseline and cannot be listed or is a misspelled place of profiles (KNOWLEDGE-RESOLUTION section 3.2), such as `profiles/organisation/` or `organization/` directly in the user root; `discover` is then `blocked` (PS-KNR-053). | `blocking` |
 
 ### 15.2 Conflict findings
 

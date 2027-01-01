@@ -77,6 +77,8 @@ const PROBLEMS: Record<ProfileProblem['reason'], string> = {
   misnamed: 'does not match the baseline filename pattern',
   misplaced: 'is outside every profile directory',
   'not-a-profile-id': 'has a name that is not a profile id',
+  'not-a-place':
+    'is not a directory profiles/organization/ or profiles/team/, the places of profiles',
   'dead-link': 'is a link that leads nowhere',
   unlistable: 'cannot be listed',
 };
