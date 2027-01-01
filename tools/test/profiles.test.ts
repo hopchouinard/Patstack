@@ -81,6 +81,8 @@ describe('scanProfiles', () => {
     expect(
       scan({
         'bin/patstack': '',
+        'bin/team/tool': '',
+        'lib/organization/index.js': '',
         'lib/patstack/core/README.md': '',
         'notes/team': 'a file',
         organization: 'a file',

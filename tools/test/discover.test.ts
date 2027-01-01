@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, rmSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DiscoverResult } from '../src/discover.ts';
@@ -1088,6 +1088,15 @@ describe('the repository', () => {
       'invalid-source/syntax-invalid',
       'invalid-source/syntax-invalid',
     ]);
+  });
+
+  it('refuses a contract of any size over the limit without reading all of it', () => {
+    const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
+    // More than Node reads in one piece; no disk space is taken.
+    truncateSync(join(repo, 'REVIEW.md'), 3 * 1024 ** 3);
+    const { code, message } = toolError(run);
+    expect(code).toBe('document-too-large');
+    expect(message).toContain(REVIEW);
   });
 
   it.runIf(!isRoot)('never takes what it cannot read for absent', () => {

@@ -330,6 +330,7 @@ describe('a repository', () => {
       'rev-parse --remotes',
       'config user.name',
       'rev-parse --verify --quiet --end-of-options HEAD^{commit}',
+      '-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name HEAD',
       `${show} ${commit}:`,
       `${show} ${commit}:REVIEW.md`,
       'rev-parse --symbolic --all',
@@ -557,6 +558,29 @@ describe('trustedRevision', () => {
     const root = repository();
 
     expect(trustedRevision(open(root), null)).toEqual({ basis: 'head', commit: head(root) });
+  });
+
+  it.each([
+    'refs/HEAD',
+    'refs/tags/HEAD',
+    'refs/heads/HEAD',
+    'refs/remotes/HEAD',
+    'refs/remotes/HEAD/HEAD',
+  ])('does not take %s for HEAD on a branch without a commit', (ref) => {
+    const root = repository();
+    git(root, 'update-ref', ref, 'HEAD');
+    git(root, 'checkout', '--quiet', '--orphan', 'fresh');
+
+    expect(git(root, 'rev-parse', 'HEAD').trim()).not.toBe('');
+    expect(open(root).resolve('HEAD')).toBeNull();
+  });
+
+  it('takes a detached HEAD beside a tag of its name', () => {
+    const { root, local } = cloned();
+    git(root, 'update-ref', 'refs/tags/HEAD', 'HEAD~1');
+    git(root, 'checkout', '--quiet', '--detach');
+
+    expect(open(root).resolve('HEAD')).toBe(local);
   });
 
   it('has none without a commit', () => {

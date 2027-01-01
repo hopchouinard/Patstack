@@ -1,12 +1,12 @@
 // Reads the contracts of the repository, at its trusted revision and in the working tree
 // (core/KNOWLEDGE-RESOLUTION.md section 6).
 
-import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { compareVersions, type Difference, type Version } from './differences.ts';
 import { ToolError } from './errors.ts';
 import type { Repository, TrustedRevision } from './git.ts';
-import { loadDocument, type Loaded } from './loading.ts';
+import { loadDocument, readLimited, type Loaded } from './loading.ts';
 import { location } from './location.ts';
 import { list } from './profiles.ts';
 
@@ -26,7 +26,7 @@ function readWorking(path: string): { bytes: Uint8Array | null } | null {
     // Not followed: the text of a link is its target, as Git shows it.
     if (stats.isSymbolicLink()) return { bytes: readlinkSync(path, 'buffer') };
     // Reading a pipe or a device could wait forever.
-    return { bytes: stats.isFile() ? readFileSync(path) : null };
+    return { bytes: stats.isFile() ? readLimited(path) : null };
   } catch {
     return { bytes: null };
   }

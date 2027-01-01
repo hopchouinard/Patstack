@@ -39,6 +39,8 @@ const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/iu; // SHA-1 or SHA-256
 // What no name of a ref can hold is refused, a suffix such as `~1` and a range included.
 const FULL_REF = /^refs\/(?!.*(?:\.\.|@\{))[^\p{Cc} ~^:?*[\\]+$/su;
 const ORIGIN_HEAD = 'refs/remotes/origin/HEAD';
+// What Git takes for HEAD when the current branch has no commit yet.
+const STAND_IN = /^refs\/(?:(?:tags|heads|remotes|remotes\/HEAD)\/)?HEAD$/u;
 
 /** Whether a value can mean one thing only: `HEAD`, a full object id or the full name of a ref. */
 export const isFullRevision = (value: string): boolean =>
@@ -195,7 +197,7 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     versioned: true,
 
     resolve(ref) {
-      // Git takes these two for what they say, whatever refs have their name.
+      // Git takes an id for what it says, whatever refs have its name. HEAD is checked below.
       if (ref !== 'HEAD' && !OBJECT_ID.test(ref)) {
         const refs = read(['rev-parse', '--symbolic', '--all'])?.toString().split('\n') ?? [];
         // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
@@ -209,6 +211,7 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
       }
       const commit = verify(`${ref}^{commit}`);
       if (commit !== null) {
+        if (ref === 'HEAD' && STAND_IN.test(target(ref))) return null;
         // An id of the other length is no id to this repository: Git takes it for the name of a
         // ref, or for an abbreviation.
         const isOther = OBJECT_ID.test(ref) && ref.length !== commit.length;
