@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-PKG
-- Depends on proposed ADRs: ADR-0009, ADR-0010, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0022
+- Depends on proposed ADRs: ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0022
 
 ## Purpose
 
@@ -80,7 +80,7 @@ A skill reads repository content as the subject of its task and, in `discover`, 
 
 The package's trust is assigned by location (PS-AUT-006), and its reference standards reach a run only as PS-KNR-012 allows.
 
-**PS-PKG-012** [static] A skill package MUST be installable at user, organization or host-plugin level and MUST NOT depend on living in the repository under work; its paths, `steps` sections and tool arguments MUST NOT reference a `repo:` path other than the file of a declared information contract (repositories hold only information contracts). (proposed: ADR-0009)
+**PS-PKG-012** [static] A skill package MUST be installable at user, organization or host-plugin level and MUST NOT depend on living in the repository under work; its paths, `steps` sections and tool arguments MUST NOT reference a `repo:` path other than the file of a declared information contract (repositories hold only information contracts).
 
 ## 3. `SKILL.md` and Agent Skills compatibility
 
@@ -452,8 +452,8 @@ description: Evidence-based code review against the repository's review contract
 | [ADR-0003](../docs/adr/0003-specification-only-foundation.md) | Specification-only foundation | Approved |
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |

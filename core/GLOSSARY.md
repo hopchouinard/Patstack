@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: none
-- Depends on proposed ADRs: ADR-0007, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0023
+- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0023
 
 ## Purpose
 
@@ -81,9 +81,9 @@ The conventions of the core, including normative language, are defined in [core/
 | <a id="source"></a>Source | run report `sources[]` | One document loaded or inspected during `discover`, or written by this run's `persist`, identified by a path token. | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
 | <a id="path-token"></a>Path token | `path-token` | A machine-independent path `<root>:<relative-path>` whose root is `repo`, `user`, `org/<profile-id>`, `team/<profile-id>` or `skill/<skill-id>`. | [INFORMATION-CONTRACTS](INFORMATION-CONTRACTS.md), [RUN-REPORT](RUN-REPORT.md) |
 | <a id="item-reference"></a>Item reference | `item-ref` | A pointer to one item: `<path-token>#<item-id>`, for example `org/acme-eng:REVIEW.md#SEC-004`. | [INFORMATION-CONTRACTS](INFORMATION-CONTRACTS.md) |
-| <a id="user-root"></a>User root | `PATSTACK_HOME` | The operator-controlled directory holding user-scope contracts and installed profiles; never inside the repository root (PS-KNR-014; location proposed, ADR-0009). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
+| <a id="user-root"></a>User root | `PATSTACK_HOME` | The operator-controlled directory holding user-scope contracts and installed profiles; never inside the repository root (PS-KNR-014; ADR-0009). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
 | <a id="repository-root"></a>Repository root | `repo` | The version-control top-level directory of the working tree, or the working directory when there is no version control. | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
-| <a id="trusted-revision"></a>Trusted revision | (none) | The repository revision whose Pat Stack documents are `trusted`: `HEAD` when version control has no remote; absent when a remote exists but the revision cannot be determined, or there is no commit (definition proposed, ADR-0011). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md), [AUTHORITY](AUTHORITY.md) |
+| <a id="trusted-revision"></a>Trusted revision | (none) | The repository revision whose Pat Stack documents are `trusted`: `HEAD` when version control has no remote; absent when a remote exists but the revision cannot be determined, or there is no commit (ADR-0011). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md), [AUTHORITY](AUTHORITY.md) |
 | <a id="provisional-change"></a>Provisional change | trust `provisional` | A difference between a repository Pat Stack document in the working tree and the same document at the trusted revision; with no trusted revision, every repository Pat Stack document. | [AUTHORITY](AUTHORITY.md) |
 | <a id="core-read"></a>Core read | (none) | One of the closed list of read-only operations the core performs without approval (PS-EXE-012). | [EXECUTION-PRINCIPLES](EXECUTION-PRINCIPLES.md) |
 | <a id="effective-item"></a>Effective item | (none) | An item that applies in the current run after trust, status, supersession, expiry and applicability are evaluated (PS-KNR-005). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
@@ -281,9 +281,9 @@ This document defines no requirements. The parity of its enumerations with `sche
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0007](../docs/adr/0007-decision-record-placement.md) | Decision record placement | Proposed |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |

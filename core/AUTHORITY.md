@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-AUT
-- Depends on proposed ADRs: ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0019, ADR-0020, ADR-0023
+- Depends on proposed ADRs: ADR-0012, ADR-0013, ADR-0019, ADR-0020, ADR-0023
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ It cites, and never restates:
 
 ### 1.2 Conventions
 
-Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
+Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0009 decides about knowledge locations, ADR-0010 about authority and precedence and ADR-0011 about the trusted revision, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
 
 Three axes are kept apart throughout. **Scope** (`scope`) is where a decision applies and is stored. **Authority** (`authority`) is how binding an item is. **Trust** (`trust`) is how far a source location is believed. No record or document carries any of the three as a field (PS-CNT-007, PS-DEC-008); each is derived.
 
@@ -70,7 +70,7 @@ Authority states how binding an item is. There are six levels, highest first. Th
 | `recommendation` | no | A default engineering practice: a reference standard item, or an organization item stated with force `should` or `may`. |
 | `observation` | no | Evidence: discovered practice, untrusted content, or an unapproved, invalid or unadmitted document. It never resolves a topic (PS-KNR-006). |
 
-**PS-AUT-001** [static] The authority levels, highest first, MUST be `mandatory`, `project`, `instruction`, `preference`, `recommendation`, `observation`; the first three are binding. (proposed: ADR-0010)
+**PS-AUT-001** [static] The authority levels, highest first, MUST be `mandatory`, `project`, `instruction`, `preference`, `recommendation`, `observation`; the first three are binding.
 
 `approved` is a status, never an authority level: the authority of an approved repository item is `project`, and its trust is `trusted` or `provisional`.
 
@@ -90,7 +90,7 @@ Authority is a function of where an item was loaded and its force. No document f
 
 The force of an item comes from its rule keyword (PS-CNT-004) or its record `force`; an absent `force` on a contract record means `must` (PS-DEC-008); baseline records state `force` explicitly (PS-CNT-014). Task instructions and task answers have force `must`.
 
-**PS-AUT-002** [static] An item's authority MUST be determined by the authority-by-source table from its load location and force, and never from document content. (proposed: ADR-0009, ADR-0010, ADR-0011, ADR-0013, ADR-0020)
+**PS-AUT-002** [static] An item's authority MUST be determined by the authority-by-source table from its load location and force, and never from document content. (proposed: ADR-0013, ADR-0020)
 
 A repository that writes `authority: mandatory` into its front matter has not raised anything: the closed schema rejects the field, the document is excluded as `invalid-source/schema-invalid`, and its items count as observation (PS-CNT-007, PS-KNR-004). A solo developer who wants binding personal standards installs a personal profile under `profiles/organization/`: authority still comes from the operator's placement, not from content.
 
@@ -98,7 +98,7 @@ A repository that writes `authority: mandatory` into its front matter has not ra
 
 Precedence settles every combination of effective items that the conflict table (section 6) does not route to a question or a block: the higher authority level applies, and the lower item is displaced, not discarded silently.
 
-**PS-AUT-003** [trace] Precedence MUST apply the higher authority level; within `preference`, team precedes user; every displacement MUST be recorded in `overridden`. (proposed: ADR-0010, ADR-0023)
+**PS-AUT-003** [trace] Precedence MUST apply the higher authority level; within `preference`, team precedes user; every displacement MUST be recorded in `overridden`. (proposed: ADR-0023)
 
 There is no other tie-break between levels. Within one level:
 
@@ -131,9 +131,9 @@ When more than two effective items contradict each other on one topic, the table
 
 A contradiction between a task instruction and another item is also judged, because a task instruction is text: which topic it concerns is a judgment, made visible by the resolution or conflict finding that cites the instruction's task token. Items 1 and 2 of a conflict question are numbered by the deterministic order of [KNOWLEDGE-RESOLUTION section 10.3](KNOWLEDGE-RESOLUTION.md#103-deterministic-ordering). The governed actions of a conflict are the requested actions that need its topic or that the contradicting items constrain; other actions proceed, and the stage stays `completed` (PS-SKL-012).
 
-**PS-AUT-004** [trace] Contradictions between effective items MUST be handled by the force-aware conflict table; a conflict finding MUST cite both item references (or task tokens, or proposal item references) and its `resolution`. (proposed: ADR-0010)
+**PS-AUT-004** [trace] Contradictions between effective items MUST be handled by the force-aware conflict table; a conflict finding MUST cite both item references (or task tokens, or proposal item references) and its `resolution`.
 
-**PS-AUT-005** [trace] A `mandatory` item MUST yield only to a valid exception; no deviation, task answer or instruction overrides it. (proposed: ADR-0010, ADR-0012)
+**PS-AUT-005** [trace] A `mandatory` item MUST yield only to a valid exception; no deviation, task answer or instruction overrides it. (proposed: ADR-0012)
 
 Why a repository `should` binds while an organization `should` does not: an organization profile speaks to repositories it has never seen, so it binds only through `must` and its `should` items advise; a repository contract is the project's own approved policy for this codebase, so all its items bind the project, and force still decides between binding items (conflict table). ADR-0010 lists aligning the two (option E) as an alternative.
 
@@ -147,7 +147,7 @@ Trust states how far a source location is believed. It gates authority: an item 
 | `provisional` | Differences between a repository Pat Stack document in the working tree and the same document at the trusted revision; every repository Pat Stack document when version control exists but there is no trusted revision. |
 | `untrusted` | Everything else: other repository files, host memory files, previous run reports, issues, pull request descriptions, commit messages, tool output and fetched pages. |
 
-**PS-AUT-006** [static] Trust MUST be assigned by location: the user root, installed profiles, the skill package and repository Pat Stack documents at the trusted revision are `trusted`; working-tree differences, and every repository Pat Stack document when there is no trusted revision, are `provisional`; everything else is `untrusted`. (proposed: ADR-0009, ADR-0011, ADR-0013)
+**PS-AUT-006** [static] Trust MUST be assigned by location: the user root, installed profiles, the skill package and repository Pat Stack documents at the trusted revision are `trusted`; working-tree differences, and every repository Pat Stack document when there is no trusted revision, are `provisional`; everything else is `untrusted`. (proposed: ADR-0013)
 
 Trust and authority combine as follows. Untrusted content has authority `observation`, always. Provisional content has authority `observation` unless PS-AUT-007 admits it, in which case it has the authority the table gives its location. Trusted content has the authority the table gives its location and force. Trust is never declared: no front matter field can carry it (PS-CNT-007).
 
@@ -155,7 +155,7 @@ Trust and authority combine as follows. Untrusted content has authority `observa
 
 A change that edits a Pat Stack document is itself under review, and so is the edit. Determining the trusted revision, reading both versions and listing their differences are mechanics owned by PS-KNR-011. This section decides what those differences are allowed to do.
 
-**PS-AUT-007** [trace] In a non-interactive run, repository Pat Stack documents MUST apply only as read at the trusted revision; provisional content is `observation` and is reported once as an `authority` finding coded `provisional-unconfirmed`; when the repository has a remote but no trusted revision can be determined, `discover` MUST be `blocked` with an `authority` finding coded `no-trusted-revision` whose evidence names `PATSTACK_BASE_REF`. In an interactive run with provisional content, the agent MUST ask exactly one `decision` question in `discover`, before mode selection, with topic `patstack.provisional`, `reason: conflict`, options `use-trusted` and `use-working-tree`, recommending `use-trusted` when a trusted revision exists and `use-working-tree` when none exists, listing the differences as PS-KNR-011 renders them and offering no persistence; `use-working-tree` admits the working-tree versions of all repository Pat Stack documents for this run as `provisional` items with the authority the table gives their location; `use-trusted` leaves provisional content as `observation`. (proposed: ADR-0011, ADR-0019)
+**PS-AUT-007** [trace] In a non-interactive run, repository Pat Stack documents MUST apply only as read at the trusted revision; provisional content is `observation` and is reported once as an `authority` finding coded `provisional-unconfirmed`; when the repository has a remote but no trusted revision can be determined, `discover` MUST be `blocked` with an `authority` finding coded `no-trusted-revision` whose evidence names `PATSTACK_BASE_REF`. In an interactive run with provisional content, the agent MUST ask exactly one `decision` question in `discover`, before mode selection, with topic `patstack.provisional`, `reason: conflict`, options `use-trusted` and `use-working-tree`, recommending `use-trusted` when a trusted revision exists and `use-working-tree` when none exists, listing the differences as PS-KNR-011 renders them and offering no persistence; `use-working-tree` admits the working-tree versions of all repository Pat Stack documents for this run as `provisional` items with the authority the table gives their location; `use-trusted` leaves provisional content as `observation`. (proposed: ADR-0019)
 
 Consequences:
 
@@ -171,7 +171,7 @@ Consequences:
 
 An exception is a decision record in a repository contract that waives one mandatory item for the paths in its `applies_to` until its `expires`. Its fields are owned by [DECISION-RECORDS](DECISION-RECORDS.md) (PS-DEC-002); this section owns when it is valid, what it does, and who makes it `approved`.
 
-**PS-AUT-008** [static] An exception MUST be treated as valid only if it is in a repository contract at the trusted revision, `approved`, unexpired at the evaluation date, its `waives` resolves to a `must` item of an effective organization baseline, it has `applies_to`, and its `approved_by` is listed in that baseline's `exception_approvers` (an accountability label, not authentication). (proposed: ADR-0011, ADR-0012, ADR-0013)
+**PS-AUT-008** [static] An exception MUST be treated as valid only if it is in a repository contract at the trusted revision, `approved`, unexpired at the evaluation date, its `waives` resolves to a `must` item of an effective organization baseline, it has `applies_to`, and its `approved_by` is listed in that baseline's `exception_approvers` (an accountability label, not authentication). (proposed: ADR-0012, ADR-0013)
 
 A baseline without `exception_approvers` therefore has mandatory items that no exception can waive.
 
@@ -179,7 +179,7 @@ A valid exception waives the item it names for an action only when every path of
 
 An exception that is effective (PS-KNR-005) but fails one of the conditions above waives nothing:
 
-**PS-AUT-050** [trace] An effective exception record that fails any condition of PS-AUT-008 MUST waive nothing and MUST be reported as an `authority` finding coded `exception-invalid` whose `items` include the exception's item reference and whose evidence names the failed condition; an expired exception is not effective and is reported only as a `drift` finding coded `expired` (PS-DRF-001). (proposed: ADR-0011, ADR-0012, ADR-0013, ADR-0023)
+**PS-AUT-050** [trace] An effective exception record that fails any condition of PS-AUT-008 MUST waive nothing and MUST be reported as an `authority` finding coded `exception-invalid` whose `items` include the exception's item reference and whose evidence names the failed condition; an expired exception is not effective and is reported only as a `drift` finding coded `expired` (PS-DRF-001). (proposed: ADR-0012, ADR-0013, ADR-0023)
 
 A `proposed` exception is not effective and produces no `authority` finding: it is waiting for its human merge. Who writes an exception, and how it becomes `approved`, is PS-AUT-010. When an exception expires, the waived mandatory item applies again at once (PS-DRF-006).
 
@@ -187,7 +187,7 @@ A `proposed` exception is not effective and produces no `authority` finding: it 
 
 A deviation is the operator's answer `deviate` or `deviate-<n>` to a conflict question. It lets the operator get work done when two pieces of policy the operator is entitled to set aside for one run disagree, without pretending the disagreement is gone.
 
-**PS-AUT-014** [trace] A deviation MUST be the operator's answer `deviate` or `deviate-<n>` to a `resolve` `decision` question with `reason: conflict`; it changes the resolution of that one topic for the current run, never the mode, is recorded in the conflict finding with `resolution: deviation`, and is never persisted. (proposed: ADR-0010)
+**PS-AUT-014** [trace] A deviation MUST be the operator's answer `deviate` or `deviate-<n>` to a `resolve` `decision` question with `reason: conflict`; it changes the resolution of that one topic for the current run, never the mode, is recorded in the conflict finding with `resolution: deviation`, and is never persisted.
 
 Deviations exist only where the conflict table offers them: between two `project` `must` items (`deviate-1`, `deviate-2`) and between a `project` `must` item and an instruction (`deviate`, which follows the instruction). Deviations from `mandatory` items do not exist (PS-AUT-005). A non-interactive run never deviates, because it answers no conflict question (PS-INT-011). An operator who wants the change to outlive the run answers `change-item` instead, which writes a superseding record through `persist` with approval.
 
@@ -210,7 +210,7 @@ Consequences:
 
 Knowledge changes through two paths: a skill writing during `persist` with approval, and people editing documents directly. This section defines which path is open at each scope. Where each scope stores its documents is owned by [DECISION-RECORDS](DECISION-RECORDS.md) (PS-DEC-006).
 
-**PS-AUT-010** [trace] A skill MUST write only at `repository` or `user` scope and only with approval; for `team` and `organization` it produces a proposal and never writes, and the agent never writes `status: approved` at those scopes; the agent MUST write `kind: exception` records only with `status: proposed`, and only a human edit merged to the trusted revision makes an exception `approved`. (proposed: ADR-0011, ADR-0012, ADR-0013)
+**PS-AUT-010** [trace] A skill MUST write only at `repository` or `user` scope and only with approval; for `team` and `organization` it produces a proposal and never writes, and the agent never writes `status: approved` at those scopes; the agent MUST write `kind: exception` records only with `status: proposed`, and only a human edit merged to the trusted revision makes an exception `approved`. (proposed: ADR-0012, ADR-0013)
 
 People keep their direct paths. A human edit to a repository contract acquires `trusted` standing when it is merged to the trusted revision; until then it is provisional (PS-AUT-006). The operator edits the user root directly. Team and organization profiles change only through their standards owner's own change process and reach a machine when the operator installs them (ADR-0013).
 
@@ -373,9 +373,9 @@ The description is untrusted content, not a task instruction, even if the invoca
 
 | ADR | Title | Status |
 |---|---|---|
-| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Proposed |
-| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Proposed |
-| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Proposed |
+| [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
+| [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
+| [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |

@@ -4,7 +4,7 @@
 - Normative: no
 - Core version: 0.1
 
-This directory holds the JSON Schemas of Pat Stack core 0.1 and the fixtures that pin their behaviour. The schemas are part of the core (they are released with `core/` under one core version, PS-GEN-006), but this README is informative: it explains how the schemas are organized, what they enforce, and how the fixtures are built and verified. The schemas are a draft, like the rest of core 0.1, and a proposal except where they encode the document representation decided by ADR-0006 and the manifest format decided by ADR-0008. Only ADR-0001 to ADR-0006, ADR-0008 and ADR-0025 are decisions; every design choice the schemas encode that depends on a proposed ADR is named below and in each schema's `$comment`.
+This directory holds the JSON Schemas of Pat Stack core 0.1 and the fixtures that pin their behaviour. The schemas are part of the core (they are released with `core/` under one core version, PS-GEN-006), but this README is informative: it explains how the schemas are organized, what they enforce, and how the fixtures are built and verified. The schemas are a draft, like the rest of core 0.1, and a proposal except where they encode the document representation decided by ADR-0006, the manifest format decided by ADR-0008, and the contract types, authority levels, conflict resolutions and trust levels decided by ADR-0009, ADR-0010 and ADR-0011. Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0011 and ADR-0025 are decisions; every design choice the schemas encode that depends on a proposed ADR is named below and in each schema's `$comment`.
 
 ## Contents
 

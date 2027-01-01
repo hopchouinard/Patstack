@@ -48,7 +48,7 @@ Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a deci
 
 ## Context
 
-- Under the proposed locations ([ADR-0009](0009-knowledge-locations-and-discovery.md)), a contract's filename is its contract type upper-cased plus `.md`, at the root of its scope root (PS-CNT-002, owned by [`core/INFORMATION-CONTRACTS.md`](../../core/INFORMATION-CONTRACTS.md)). The contract types INTENT anticipates therefore produce `REVIEW.md`, `ARCHITECTURE.md`, `SECURITY.md`, `TESTING.md` and similar names at the repository root.
+- Under the decided locations ([ADR-0009](0009-knowledge-locations-and-discovery.md)), a contract's filename is its contract type upper-cased plus `.md`, at the root of its scope root (PS-CNT-002, owned by [`core/INFORMATION-CONTRACTS.md`](../../core/INFORMATION-CONTRACTS.md)). The contract types INTENT anticipates therefore produce `REVIEW.md`, `ARCHITECTURE.md`, `SECURITY.md`, `TESTING.md` and similar names at the repository root.
 - Some of these names are already read by other tools, with their own semantics and trust models ([`docs/reports/REVIEW md file in Claude Code.md`](../reports/REVIEW%20md%20file%20in%20Claude%20Code.md)):
   - Claude Code Review "reads `REVIEW.md` from the pull request's base branch or from the default branch, never from the pull request's own changes", honours relaxing instructions only when that branch is protected, and skips the whole root file when it and its includes hold more than 64 Markdown links or reach 150,000 bytes combined.
   - GitHub Copilot code review reads its instruction files, including `REVIEW.md`, from the pull request head: "the same REVIEW.md edit in a PR changes Copilot's review of that PR and is ignored by Claude's."
