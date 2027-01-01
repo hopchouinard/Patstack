@@ -101,6 +101,7 @@ Decided by Patrick Chouinard on 2026-12-25, as recommended: option A (`block-run
 - The operator restores runs by repairing, updating or removing the profile. Removing it is the operator's right under the threat model, and an explicit act.
 - When this ADR was approved, a file whose name does not match the baseline pattern, such as `review.md`, was not consulted, so a misnamed baseline went unnoticed. At the maintainer's request on 2026-12-25, a follow-up change extended PS-KNR-053 to it. The decision itself is unchanged: the filename is part of the format (PS-CNT-050), so a misnamed baseline is an invalid one. PS-KNR-053 also carried the proposed marker of ADR-0009, which decides that filename, until ADR-0009 was approved on 2026-12-29.
 - A second follow-up, also at the maintainer's request on 2026-12-25, extended PS-KNR-053 to a Markdown file placed directly in `profiles/organization/`, outside every profile directory, for the same reason: the location is part of the format (PS-CNT-050).
+- A third follow-up, at the maintainer's request on 2027-01-01, extended PS-KNR-053 to a misspelled place of profiles, such as `Profiles/` or `profiles/organisation/`, whose baselines would otherwise drop out of every run without a word. Not caught: two misspellings at once, such as `profil/organisation/`, and a profile that was never installed.
 - Not covered: a baseline in a subdirectory of a profile, or without a Markdown extension, is not consulted and not reported.
 
 ## Dependent requirements

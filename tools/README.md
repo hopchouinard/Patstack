@@ -122,7 +122,7 @@ Only files are accepted, never directories: finding documents is the work of [`p
 
 **Templates and reference standards that live inside a repository are validated without `--repo-root`.** They are a skill's starting material, not the repository's own contracts, so judged as part of the repository they look misplaced. Their place is checked together with the whole skill package, which no tool does yet.
 
-With `--user-root`, the installed organization baselines are read when a repository contract has to be compared with them. If one of them is broken, the command stops with `invalid-baseline` rather than compare against it. Validate the baseline itself to see what is wrong with it. A Markdown file directly in `profiles/organization/`, outside every profile directory, stops the command the same way (a `README.md` or another reserved name is fine there): move it into its profile directory.
+With `--user-root`, the installed organization baselines are read when a repository contract has to be compared with them. If one of them is broken, the command stops with `invalid-baseline` rather than compare against it. Validate the baseline itself to see what is wrong with it. A Markdown file directly in `profiles/organization/`, outside every profile directory, stops the command the same way (a `README.md` or another reserved name is fine there): move it into its profile directory. So does a misspelled directory of profiles, such as `Profiles/` or `profiles/organisation/`: rename it to `profiles/organization/` or `profiles/team/`.
 
 If no organization baseline is installed under the user root, there is nothing to compare with and CHK-030 is `not-applicable`. If you expected a comparison, check the path you gave to `--user-root`.
 
@@ -146,16 +146,16 @@ The file has to be JSON. YAML that is not JSON is a violation, and so is a key g
 | `1`  | At least one file has a violation.                                 |
 | `2`  | No result: the output is `{"tool", "error": {"code", "message"}}`. |
 
-| Error code              | Cause                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `usage`                 | Wrong arguments, or a file or directory that cannot be read.                                |
-| `unknown-kind`          | A file has no readable `patstack:` tag and no `--kind` was given.                           |
-| `unsupported-kind`      | A file is tagged as a kind this tool does not handle.                                       |
-| `invalid-manifest`      | The file given to `--manifest` fails the checks of a manifest.                              |
-| `manifest-mismatch`     | A run report is of another skill, or another version of it, than the manifest.              |
-| `invalid-baseline`      | An installed organization baseline is broken or misplaced, or a profile link leads nowhere. |
-| `context-in-repository` | The user root, a profile or a baseline leads into the repository, or through a link in it.  |
-| `internal`              | A fault in the tool.                                                                        |
+| Error code              | Cause                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `usage`                 | Wrong arguments, or a file or directory that cannot be read.                                                                       |
+| `unknown-kind`          | A file has no readable `patstack:` tag and no `--kind` was given.                                                                  |
+| `unsupported-kind`      | A file is tagged as a kind this tool does not handle.                                                                              |
+| `invalid-manifest`      | The file given to `--manifest` fails the checks of a manifest.                                                                     |
+| `manifest-mismatch`     | A run report is of another skill, or another version of it, than the manifest.                                                     |
+| `invalid-baseline`      | An installed organization baseline is broken or misplaced, a directory of profiles is misspelled, or a profile link leads nowhere. |
+| `context-in-repository` | The user root, a profile or a baseline leads into the repository, or through a link in it.                                         |
+| `internal`              | A fault in the tool.                                                                                                               |
 
 A file that cannot be taken is never skipped: every such file is named, and no results are printed.
 
@@ -205,6 +205,8 @@ The behaviour of a skill when it runs is not tested by anything here. The reposi
 ## Discovering what governs a run
 
 A run of a skill starts by finding the contracts, standards profiles and preferences that apply to it. `patstack discover` does that part ([KNOWLEDGE-RESOLUTION section 3](../core/KNOWLEDGE-RESOLUTION.md#3-discovery-order-and-locations), steps 1 to 5), so that an agent, a person and a CI job get the same answer from the same files. It looks in the skill's own package, in the operator's user root (`~/.config/patstack` unless `PATSTACK_HOME` or `XDG_CONFIG_HOME` says otherwise) and in the root of the repository.
+
+A misspelled directory of profiles, such as `Profiles/`, `profile/organization/` or `profiles/organisation/`, makes the result `blocked` and is named in the findings, because the rules in it would otherwise be missing without a word. Two misspellings at once, such as `profil/organisation/`, are not caught, nor is a profile that was never installed: on a new machine, check the profiles listed in `sources`.
 
 ```sh
 patstack discover --skill <dir> --evaluation-date YYYY-MM-DD [--repo <dir>]

@@ -21,7 +21,9 @@ export interface ProfileProblem {
   scope: 'organization' | 'team' | null; // null: the user root or profiles/ itself
   // 'unlistable' also for a listed name at which nothing is found: it was removed since, or it is
   // not UTF-8, and then Node gives another name than the one on disk.
-  reason: 'misnamed' | 'misplaced' | 'not-a-profile-id' | 'dead-link' | 'unlistable';
+  // 'not-a-place': by its name or content an attempt at a directory of profiles, which is not one.
+  reason:
+    'misnamed' | 'misplaced' | 'not-a-profile-id' | 'not-a-place' | 'dead-link' | 'unlistable';
   token: string;
 }
 
@@ -66,6 +68,11 @@ export function list(dir: string): Listing | null {
     return null;
   }
 }
+
+const LEVELS = ['organization', 'team'] as const;
+
+const isLevelName = (name: string): boolean =>
+  (LEVELS as readonly string[]).includes(name.toLowerCase());
 
 /** A Markdown file that a profile directory or its level is read for, whatever its name is worth. */
 const isDocument = (name: string): boolean =>
@@ -186,11 +193,39 @@ export function surveyProfiles(
     }
   };
 
+  /** Whether an entry of the user root, other than `profiles/`, was meant to be it. */
+  const resemblesProfiles = (name: string): boolean => {
+    const path = join(user, name);
+    if (name.toLowerCase() === 'profiles') return name !== 'profiles' || examine(path) === 'file';
+    try {
+      // What leads into the repository is not looked into (PS-KNR-014).
+      if (examine(path) !== 'directory' || (repo !== null && leadsInside(repo, path))) return false;
+    } catch {
+      return false;
+    }
+    const names = list(path)?.names ?? [];
+    return names.some((inner) => isLevelName(inner) && examine(join(path, inner)) === 'directory');
+  };
+
+  const misspelled = (relative: string): void => {
+    report(null, 'not-a-place', location('user', null, relative).token);
+  };
+
+  const visible = open(user, null, location('user', null, '').token).filter(
+    (name) => !name.startsWith('.'),
+  );
+  // A misspelled directory would take its mandates along unseen (section 3.2 rule 10).
+  visible.filter(resemblesProfiles).forEach(misspelled);
   // Each directory is found in the listing of the one above, so that letter case counts.
-  if (open(user, null, location('user', null, '').token).includes('profiles')) {
+  if (visible.includes('profiles')) {
     const root = join(user, 'profiles');
     const levels = open(root, null, location('user', null, 'profiles').token);
-    for (const scope of ['organization', 'team'] as const) {
+    for (const name of levels.filter((entry) => !entry.startsWith('.'))) {
+      const isFile = examine(join(root, name)) === 'file';
+      const isLevel = (LEVELS as readonly string[]).includes(name);
+      if (isLevel ? isFile : !isFile || isLevelName(name)) misspelled(`profiles/${name}`);
+    }
+    for (const scope of LEVELS) {
       if (!levels.includes(scope)) continue;
       const level = join(root, scope);
       const { token } = location('user', null, `profiles/${scope}`);

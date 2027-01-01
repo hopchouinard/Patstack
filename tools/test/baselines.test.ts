@@ -54,7 +54,6 @@ describe('loadBaselines', () => {
   it.each<[string, Record<string, string>]>([
     ['an empty user root', {}],
     ['only team profiles', { 'profiles/team/web/REVIEW.md': 'not a baseline' }],
-    ['a file where profiles belongs', { profiles: 'x' }],
     [
       'an organization profile without a baseline file',
       {
@@ -88,6 +87,17 @@ describe('loadBaselines', () => {
       }
     },
   );
+
+  it('rejects a file where profiles belongs', () => {
+    expect(toolError(() => load({ profiles: 'x' })).message).toContain('user:profiles is not');
+  });
+
+  // KNOWLEDGE-RESOLUTION section 3.2 rule 10.
+  it.each(['Profiles/organization', 'profiles/organisation'])('rejects %s', (level) => {
+    const { code, message } = toolError(() => load({ [`${level}/acme/REVIEW.md`]: 'never read' }));
+    expect(code).toBe('invalid-baseline');
+    expect(message).toContain(`user:${level.startsWith('P') ? 'Profiles' : level} is not`);
+  });
 
   it('counts a misplaced link to a file', () => {
     const user = tree();

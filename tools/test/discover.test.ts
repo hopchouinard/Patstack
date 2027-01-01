@@ -539,6 +539,17 @@ describe('the user root and the profiles', () => {
     expect(result.mode).toBe('policy-bootstrap');
   });
 
+  it('blocks on a misspelled profile directory, and says where profiles belong', () => {
+    const place = 'user:profiles/organisation';
+    const { run } = world({ user: { 'profiles/organisation/acme/REVIEW.md': baseline('acme') } });
+    const result = stopped(run(), 'blocked');
+    expect(evidence(result, 'schema-invalid')).toEqual([
+      `${place} is not a directory profiles/organization/ or profiles/team/, the places of profiles`,
+    ]);
+    expect(evidence(result, 'organization-baseline-invalid')).toEqual([`${place}: schema-invalid`]);
+    expect(validity(result)).toEqual({ [MANIFEST_SOURCE]: true });
+  });
+
   it.runIf(!isRoot)('blocks on what cannot be read or listed', () => {
     const { run, user } = world({
       user: { 'REVIEW.md': contract(), [`${ORG}/acme/REVIEW.md`]: baseline('acme') },
