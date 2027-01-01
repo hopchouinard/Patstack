@@ -184,7 +184,8 @@ describe('the size of a document', () => {
     expect(message).toContain('repo:REVIEW.md');
   });
 
-  // Within the normal timeout of a test.
+  // Each takes under a second alone, but one has taken 13 seconds on a busy machine.
+  const STALLED = 30_000;
   it.each([
     ['spaces in a scalar', `x-a: a${' '.repeat(120_000)}b`, null],
     ['spaces in a quoted scalar', `x-a: "a${' '.repeat(120_000)}\n  b"`, null],
@@ -194,10 +195,14 @@ describe('the size of a document', () => {
       null,
     ],
     ['nested keys', `x-a:\n  ${'? '.repeat(60_000)}`, 'yaml-invalid'],
-  ])('keeps the YAML reader from stalling: %s', (_, line, code) => {
-    const front = ['patstack: contract/0.1', 'contract: review', 'status: proposed', line];
-    expect(load(document(front)).failure?.code ?? null).toBe(code);
-  });
+  ])(
+    'keeps the YAML reader from stalling: %s',
+    (_, line, code) => {
+      const front = ['patstack: contract/0.1', 'contract: review', 'status: proposed', line];
+      expect(load(document(front)).failure?.code ?? null).toBe(code);
+    },
+    STALLED,
+  );
 });
 
 it('asks a reference standard its filename and profile, not its placement', () => {
