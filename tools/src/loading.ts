@@ -160,10 +160,12 @@ function read(
 
 // The YAML library takes quadratic time over some texts, which at this size is seconds.
 const MAX_BYTES = 128 * 1024;
+/** As much of a larger document as `loadDocument` needs to refuse it. */
+export const ENOUGH_BYTES = MAX_BYTES + 1;
 
-/** The contents of a file, or as much of a larger one as `loadDocument` needs to refuse it. */
+/** The contents of a file, of a larger one the first `ENOUGH_BYTES`. */
 export function readLimited(path: string): Uint8Array {
-  const buffer = Buffer.alloc(MAX_BYTES + 1);
+  const buffer = Buffer.alloc(ENOUGH_BYTES);
   const file = openSync(path, 'r');
   try {
     let length = 0;

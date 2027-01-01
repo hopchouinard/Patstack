@@ -1099,6 +1099,11 @@ describe('the repository', () => {
     expect(message).toContain(REVIEW);
   });
 
+  it('refuses a committed contract over the limit, too', () => {
+    const { run } = world({ repo: { 'REVIEW.md': APPROVED + '\n'.repeat(1024 ** 2) } });
+    expect(toolError(run).code).toBe('document-too-large');
+  });
+
   it.runIf(!isRoot)('never takes what it cannot read for absent', () => {
     const { repo, run } = world({ repo: { 'REVIEW.md': APPROVED } });
     const result = closed(join(repo, 'REVIEW.md'), run);

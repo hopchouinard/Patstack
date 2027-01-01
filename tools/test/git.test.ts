@@ -345,6 +345,17 @@ describe('a repository', () => {
     );
   });
 
+  it.each([
+    ['all of a file of the most that is read', 0, 0],
+    ['one byte more of a larger one', 1, 1],
+    ['no more than that of a far larger one', 4 * 1024 ** 2, 1],
+  ])('reads %s', (_, over, more) => {
+    const most = 128 * 1024;
+    const root = repository({ 'REVIEW.md': 'x'.repeat(most + over) });
+
+    expect(open(root).rootFile(head(root), 'REVIEW.md')?.length).toBe(most + more);
+  });
+
   it('ignores inherited GIT_ variables', () => {
     const root = repository();
     const other = repository({ file: 'x' });
