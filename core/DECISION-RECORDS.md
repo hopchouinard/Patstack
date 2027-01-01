@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-DEC
-- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0015, ADR-0019, ADR-0023, ADR-0024
+- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0015, ADR-0019, ADR-0023
 
 ## Purpose
 
@@ -103,7 +103,7 @@ A topic of kind `information` (a free-text fact only the human has, such as the 
 
 A `command` record's `value` is an argv, an array of non-empty strings, never a shell string; how and when it runs is PS-EXE-005.
 
-**PS-DEC-002** [static] Kind-specific fields MUST be present: a `choice` record has `topic` and, once its status is `approved`, `superseded` or `revoked`, `value`; a `command` record has `topic` and an argv `value`; an `exception` record has `waives`, `applies_to`, `expires` and `rationale`. (proposed: ADR-0007, ADR-0012)
+**PS-DEC-002** [static] Kind-specific fields MUST be present: a `choice` record has `topic` and, once its status is `approved`, `superseded` or `revoked`, `value`; a `command` record has `topic` and an argv `value`; an `exception` record has `waives`, `applies_to`, `expires` and `rationale`. (proposed: ADR-0007)
 
 ### 2.1 Canonical choice values
 
@@ -192,7 +192,7 @@ Every record says how it came to exist (`origin`), and a record adopted from a b
 
 ## 7. Exceptions
 
-An exception is a decision record in a repository information contract that waives one mandatory item, for the paths in its `applies_to`, until its `expires` (proposed, ADR-0012). It is the explicit, attributable and temporary way a project departs from an organization mandate.
+An exception is a decision record in a repository information contract that waives one mandatory item, for the paths in its `applies_to`, until its `expires` (ADR-0012). It is the explicit, attributable and temporary way a project departs from an organization mandate.
 
 | Field | For an exception |
 |---|---|
@@ -232,10 +232,10 @@ Consequences of this table:
 - A solo developer who wants binding personal standards installs a personal profile under `profiles/organization/`: authority still comes from the operator's placement, not from content.
 - Exceptions live in the repository contract of the waived item's contract type (section 7).
 - Proposals that a run did not write, at any scope, appear in the run report `proposals[]` and the run summary; for `team` and `organization`, the operator carries them to the standards owner. There is no outbox file.
-- Which installed profiles apply to which repository is ADR-0024; under the option it recommends, every installed profile applies to every run on the machine.
+- Every installed profile applies to every run on the machine, whatever the repository (ADR-0024).
 - The user root need not be a version-control working copy (ADR-0009 lists the alternative); the cross-revision check CHK-029 applies only to version-controlled roots.
 
-**PS-DEC-006** [static] Records MUST be stored at the location defined for their scope by the table of this section, and an exception MUST be stored in the repository information contract of its waived item's contract type. (proposed: ADR-0012)
+**PS-DEC-006** [static] Records MUST be stored at the location defined for their scope by the table of this section, and an exception MUST be stored in the repository information contract of its waived item's contract type.
 
 ## 9. Creating a missing contract
 
@@ -294,7 +294,7 @@ Pat Stack records its own architecture decisions in the format it asks of every 
 
 The rules an ADR satisfies are PS-GEN-012. Two adjustments follow from ADRs being separate files rather than records in one document: the ADRs under `docs/adr/` share one id space, and an ADR's `supersedes` and `superseded_by` name other ADRs of that directory, where the rules of section 4 apply to them as to records of one document (CHK-064). ADRs are never knowledge sources for a skill run: they do not sit at a scope root, and discovery never reads them (PS-KNR-001).
 
-Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0011 and ADR-0025 are `approved` in core 0.1. The first three are decisions the human stated, recorded with `origin: authored`, and ratified by merging the pull request that records them; ADR-0004, ADR-0005, ADR-0006, ADR-0008 to ADR-0011 and ADR-0025 are drafted questions the human answered, recorded with `origin: asked`. Every other ADR is `proposed` with `origin: drafted`.
+Only ADR-0001 to ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 are `approved` in core 0.1. The first three are decisions the human stated, recorded with `origin: authored`, and ratified by merging the pull request that records them; ADR-0004, ADR-0005, ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 are drafted questions the human answered, recorded with `origin: asked`. Every other ADR is `proposed` with `origin: drafted`.
 
 ## Requirements index
 
@@ -481,9 +481,9 @@ In runs of skills that declare the `tech-stack` contract type, the record resolv
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
 | [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
-| [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Proposed |
+| [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Approved |

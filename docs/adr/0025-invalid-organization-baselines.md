@@ -51,7 +51,7 @@ Approved on 2026-12-25 by Patrick Chouinard, who was asked the question and answ
 
 - Validation is all or nothing: a document that fails any step is excluded, never partly applied (PS-KNR-004, owned by [`core/KNOWLEDGE-RESOLUTION.md`](../../core/KNOWLEDGE-RESOLUTION.md)). [ADR-0006](0006-contract-representation.md) keeps that rule and rejects a document over a malformed rule label.
 - Until this decision, an excluded organization baseline produced one `warning` finding and the run continued. A single typo could therefore switch off every mandate in the file, and the run could still end `succeeded`.
-- A mandatory item yields only to a valid exception (PS-AUT-005, owned by [`core/AUTHORITY.md`](../../core/AUTHORITY.md)). [ADR-0024](0024-profile-applicability.md) (proposed) likewise prefers mandates that over-apply to mandates that silently do not apply.
+- A mandatory item yields only to a valid exception (PS-AUT-005, owned by [`core/AUTHORITY.md`](../../core/AUTHORITY.md)). [ADR-0024](0024-profile-applicability.md) likewise prefers mandates that over-apply to mandates that silently do not apply.
 - The core already stops a run in `discover` when it cannot establish what governs it: `no-trusted-revision` (PS-AUT-007) and `context-in-repository` (PS-KNR-014).
 
 Existing answers searched: [`docs/INTENT.md`](../INTENT.md) s.6 ranks "mandatory organizational requirements" first and does not say what happens when they cannot be read. The question was raised while ADR-0006 was being decided. No earlier ADR decides it.
@@ -95,7 +95,7 @@ Decided by Patrick Chouinard on 2026-12-25, as recommended: option A (`block-run
 
 ## Consequences
 
-- PS-KNR-053 is added to `core/KNOWLEDGE-RESOLUTION.md`, with the authority code `organization-baseline-invalid` (`blocking`) and scenario SCN-044. It carries the proposed markers of ADR-0013 and ADR-0024, which decide how profiles are installed and which ones apply.
+- PS-KNR-053 is added to `core/KNOWLEDGE-RESOLUTION.md`, with the authority code `organization-baseline-invalid` (`blocking`) and scenario SCN-044. It carries the proposed marker of ADR-0013, which decides how profiles are installed. It also carried that of ADR-0024, which decides which ones apply, until ADR-0024 was approved on 2026-12-29.
 - Every validation failure counts, an incompatible core version included, for a baseline of any contract type, because an organization's `must` items apply whether or not the skill declares the type (PS-KNR-016). A subdirectory of `profiles/organization/` whose name is not a valid profile id also blocks, because its baselines would otherwise be ignored. Hidden subdirectories, such as `.git`, are not profiles and are skipped.
 - Team baselines and reference standards carry no mandates, so an invalid one is still excluded with a `warning`.
 - The operator restores runs by repairing, updating or removing the profile. Removing it is the operator's right under the threat model, and an explicit act.

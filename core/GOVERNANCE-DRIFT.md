@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-DRF
-- Depends on proposed ADRs: ADR-0012, ADR-0013, ADR-0015, ADR-0016
+- Depends on proposed ADRs: ADR-0013, ADR-0015, ADR-0016
 
 ## Purpose
 
@@ -56,7 +56,7 @@ The rules are applied with these precisions, which add no new condition:
 
 The two `discover` codes change what the run may do: an expired record is not effective (PS-KNR-005), and an incompatible manifest stops the run before it starts.
 
-**PS-DRF-006** [trace] `version-incompatible` MUST block the run at `discover`, and an `expired` exception MUST stop waiving at once. (proposed: ADR-0012, ADR-0015)
+**PS-DRF-006** [trace] `version-incompatible` MUST block the run at `discover`, and an `expired` exception MUST stop waiving at once. (proposed: ADR-0015)
 
 When an exception stops waiving, the mandatory item it waived applies again in the same run, and any contradiction it creates is handled by the conflict table (PS-AUT-004, PS-AUT-005). The other codes concern reconciliation rather than permission, so they are evaluated in `validate`, after `execute` has used the effective items. Which drift codes are meaningful in each mode follows the mode-by-stage matrix ([SKILL-CONTRACT](SKILL-CONTRACT.md) section 4.2): a bootstrap mode checks against the reference standard or the baselines it bootstraps from, and `contract-execution` checks every code.
 
@@ -203,7 +203,7 @@ A run on `2026-12-03`:
 | [ADR-0005](../docs/adr/0005-tooling-language.md) | Tooling language | Approved |
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |

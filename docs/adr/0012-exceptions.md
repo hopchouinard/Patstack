@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0012
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Exceptions
 topic: patstack.exceptions
 statement: >-
@@ -41,20 +41,24 @@ rationale: >-
   decisions and needs no signing infrastructure. The approver list is an
   accountability label, not authentication; the real control is
   protected-branch review of the merge, which core 0.x cannot verify.
+selected: repository-record-trusted-revision
+value: repository-record-trusted-revision
+approved_by: Patrick Chouinard
+approved_on: "2026-12-29"
 ---
 
 # ADR-0012: Exceptions
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-29 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
 - Under the authority hierarchy ([ADR-0010](0010-authority-and-precedence.md)), a `must` item of an organization baseline is `mandatory` and yields only to a valid exception: no task answer, instruction or deviation overrides it.
 - An exception is therefore the most security-sensitive record in the system. Whoever can create a valid one can switch off an organization mandate for some paths.
 - Repository content at the trusted revision is only as protected as the branch it comes from ([ADR-0011](0011-trusted-revision.md)); Pat Stack cannot verify branch protection or reviewer identity in core 0.x.
-- Exceptions that never end become permanent policy by neglect. Among the governance commitments in [`MANIFESTO.md`](../../MANIFESTO.md) are that exceptions are explicit and that temporary stays temporary; mandatory expiry is what this ADR proposes to make of them.
+- Exceptions that never end become permanent policy by neglect. Among the governance commitments in [`MANIFESTO.md`](../../MANIFESTO.md) are that exceptions are explicit and that temporary stays temporary; mandatory expiry is what this ADR makes of them.
 - The record fields of an exception (`waives`, `applies_to`, `expires`, `rationale`) are owned by [`core/DECISION-RECORDS.md`](../../core/DECISION-RECORDS.md); validity and write rights by [`core/AUTHORITY.md`](../../core/AUTHORITY.md); expiry drift by [`core/GOVERNANCE-DRIFT.md`](../../core/GOVERNANCE-DRIFT.md).
 
 Existing answers searched: [`docs/INTENT.md`](../INTENT.md) s.2 gives the human the role of approving exceptions; s.6 places "approved exceptions" with approved repository decisions, requires that "project-specific exceptions must be explicit", and says the exception mechanism "still need[s] to be ratified"; s.11 shows an "Approved Exceptions" section inside the repository contract and asks to "require approval for sensitive writes, policy exceptions and expanded execution permissions". INTENT does not mention expiry. No earlier ADR decides this.
@@ -105,19 +109,25 @@ Option A. It matches INTENT's placement of approved exceptions with repository d
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-29, as recommended: option A (`repository-record-trusted-revision`), which answers Q3:
+
+- **Place:** an exception is a record in the repository contract of the waived item's contract type, limited by `applies_to`.
+- **Approval:** an agent only drafts it. A human edit merged to the trusted revision approves it, and its `approved_by` has to be listed in the baseline's `exception_approvers`.
+- **Expiry:** `expires` is required, and an expired exception stops waiving at once.
+
+The maintainer decided this knowing that the approver list is matched by name and authenticates nobody: the protection comes from branch protection on the trusted revision, which core 0.x cannot verify.
 
 ## Consequences
 
 - `core/AUTHORITY.md` (area AUT) owns exception validity, write rights for exceptions and the threat-model statement about approver names; `core/DECISION-RECORDS.md` (area DEC) owns the exception fields; `core/GOVERNANCE-DRIFT.md` owns the `expired` drift code; `core/INFORMATION-CONTRACTS.md` places exception records conventionally under `## Exceptions`.
 - `schemas/baseline.schema.json` carries `exception_approvers`; `schemas/decision-record.schema.json` requires `waives`, `applies_to`, `expires` and `rationale` on exceptions.
-- Choosing option D adds a registry format to the baseline specification and changes exception validity; option B or C removes exception records from repository contracts.
+- Option D would have added a registry format to the baseline specification and changed exception validity; option B or C would have removed exception records from repository contracts.
+- This decision settles exceptions for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-DEC-002, PS-DEC-006
+  - PS-KNR-018
+  - PS-AUT-005, PS-AUT-008, PS-AUT-010, PS-AUT-050
+  - PS-DRF-006
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-DEC-002, PS-DEC-006
-- PS-KNR-018
-- PS-AUT-005, PS-AUT-008, PS-AUT-010, PS-AUT-050
-- PS-DRF-006
+None. This ADR is approved.

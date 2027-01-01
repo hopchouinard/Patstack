@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-CNT
-- Depends on proposed ADRs: ADR-0007, ADR-0012, ADR-0013, ADR-0015, ADR-0020, ADR-0021
+- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0015, ADR-0020, ADR-0021
 
 ## Purpose
 
@@ -372,7 +372,7 @@ Profiles are installed by the operator, out of band, under the user root (propos
 
 A baseline has no `status`: it is in force because the operator installed it (or, for a reference standard, because the skill ships it), not because of a field. It has no `scope`: the profile directory assigns organization or team, and the authority of its items follows from that location and their force (PS-AUT-002). The forbidden fields of section 3 are forbidden here too (PS-CNT-007).
 
-`exception_approvers` is an accountability label matched as a string against an exception's `approved_by`, not authentication; the conditions under which an exception is valid are defined by PS-AUT-008 (proposed, ADR-0012).
+`exception_approvers` is an accountability label matched as a string against an exception's `approved_by`, not authentication; the conditions under which an exception is valid are defined by PS-AUT-008 (ADR-0012).
 
 **PS-CNT-008** [static] A baseline's front matter MUST validate against `schemas/baseline.schema.json`; its `profile` MUST equal its profile directory name (or the skill id for a reference standard); each baseline MUST carry its own `version`. (proposed: ADR-0013)
 
@@ -623,7 +623,7 @@ Bootstrap builds a proposal from it: it fills or removes the placeholders, keeps
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Proposed |
+| [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
 | [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
 | [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
