@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-DRF
-- Depends on proposed ADRs: ADR-0013, ADR-0015, ADR-0016
+- Depends on proposed ADRs: ADR-0016
 
 ## Purpose
 
@@ -40,11 +40,11 @@ Severity is fixed per code. The run-report schema enforces it (PS-RPT-007), and 
 | `version-incompatible` | yes | `discover` | The skill manifest's core version is incompatible with the core in force (PS-PKG-008). Documents are never drift: see `invalid-source/version-incompatible`. | `blocking` | no |
 | `practice-divergence` | no (`judged`) unless the skill ships a deterministic probe | `validate` | Observed behaviour contradicts an effective item. | by PS-EXE-009: `blocking` when the basis is binding with force `must`, otherwise `warning` | no |
 
-**PS-DRF-002** [trace] The agent MUST detect each mechanical drift code by its rule in the drift table and report it with the table's severity. (proposed: ADR-0013, ADR-0015)
+**PS-DRF-002** [trace] The agent MUST detect each mechanical drift code by its rule in the drift table and report it with the table's severity.
 
 The rules are applied with these precisions, which add no new condition:
 
-- **Which documents are checked.** `baseline-updated` and `baseline-unavailable` apply to every effective contract (repository and user scope), because only contracts carry `baselines[]`. `derived-item-changed` applies to every effective record with `derived_from`, in contracts and in baselines. `expired` applies to every record with `status: approved` and an `expires` field in any loaded document; a superseded or revoked record is history, not drift. A document excluded as invalid (PS-KNR-004) is not checked: its findings are `invalid-source` findings.
+- **Which documents are checked.** `baseline-updated` and `baseline-unavailable` apply to every effective contract (repository and user scope), because only contracts carry `baselines[]`. `derived-item-changed` applies to every effective record with `derived_from`, in contracts and in baselines. `expired` applies to every record with `status: approved` and an `expires` field in any loaded document that applies to the run; a superseded or revoked record is history, not drift. Of a repository contract, only the version that applies is checked: the one at the trusted revision or, when the operator answered `use-working-tree`, the one in the working tree (PS-AUT-007). A version that is not admitted governs nothing, so an expiry in it changes nothing. A document excluded as invalid (PS-KNR-004) is not checked: its findings are `invalid-source` findings.
 - **Sources and versions.** A source is a `baseline-source` (`org/<profile-id>`, `team/<profile-id>`, `skill/<skill-id>`). The installed version of a profile baseline is its front matter `version`; for a reference standard, it is the reference standard's own `version`, and a reference standard is a source only in a run where it is loaded (PS-KNR-012). SemVer precedence follows SemVer 2.0.0; build metadata is ignored.
 - **Comparing derived records.** `derived-item-changed` compares a record with its source item in the effective baseline of the source named by `derived_from`. When that source has no effective baseline in the run, the comparison cannot be made: a profile missing from this machine is not evidence that the item was removed, so "no longer exists" is not established and the record is not reported. The missing source is reported as `baseline-unavailable` when the document's `baselines[]` lists it.
 - **Date comparison.** "Before" is strict: a record whose `expires` equals the evaluation date is still effective on that date (PS-KNR-005).
@@ -52,11 +52,11 @@ The rules are applied with these precisions, which add no new condition:
 
 ## 3. Detection timing
 
-**PS-DRF-001** [trace] The agent MUST evaluate `expired` and `version-incompatible` during `discover`, and every other drift code during `validate`. (proposed: ADR-0015)
+**PS-DRF-001** [trace] The agent MUST evaluate `expired` and `version-incompatible` during `discover`, and every other drift code during `validate`.
 
 The two `discover` codes change what the run may do: an expired record is not effective (PS-KNR-005), and an incompatible manifest stops the run before it starts.
 
-**PS-DRF-006** [trace] `version-incompatible` MUST block the run at `discover`, and an `expired` exception MUST stop waiving at once. (proposed: ADR-0015)
+**PS-DRF-006** [trace] `version-incompatible` MUST block the run at `discover`, and an `expired` exception MUST stop waiving at once.
 
 When an exception stops waiving, the mandatory item it waived applies again in the same run, and any contradiction it creates is handled by the conflict table (PS-AUT-004, PS-AUT-005). The other codes concern reconciliation rather than permission, so they are evaluated in `validate`, after `execute` has used the effective items. Which drift codes are meaningful in each mode follows the mode-by-stage matrix ([SKILL-CONTRACT](SKILL-CONTRACT.md) section 4.2): a bootstrap mode checks against the reference standard or the baselines it bootstraps from, and `contract-execution` checks every code.
 
@@ -204,6 +204,6 @@ A run on `2026-12-03`:
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |

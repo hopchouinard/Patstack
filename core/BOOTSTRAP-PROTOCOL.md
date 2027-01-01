@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-BST
-- Depends on proposed ADRs: ADR-0013, ADR-0016, ADR-0019, ADR-0023
+- Depends on proposed ADRs: ADR-0016, ADR-0023
 
 ## Purpose
 
@@ -87,7 +87,7 @@ Policy bootstrap follows the same five steps, with the installed baselines in th
 
 Non-mandatory baseline records can settle open decisions of the template, carrying `derived_from` so that a later change of the source item is detected (section 5.2).
 
-**PS-BST-007** [static] In `policy-bootstrap`, the proposal MUST list every effective baseline of its contract type in `baselines[]` by source and version, and MUST NOT copy any `must` item of an organization profile. (proposed: ADR-0013)
+**PS-BST-007** [static] In `policy-bootstrap`, the proposal MUST list every effective baseline of its contract type in `baselines[]` by source and version, and MUST NOT copy any `must` item of an organization profile.
 
 ## 5. The proposal
 
@@ -188,7 +188,7 @@ In `persist`, the proposal is approved through one `approval` question whose tar
 | `reject` | Nothing, for the proposal or for any other pending write of the run. The proposal is recorded in `proposals[]`. | The run ends as `cancelled`: `execute` is `skipped` with skip reason `cancelled`, and `validate` still completes the run report (PS-SKL-002). | PS-BST-009, PS-BST-053 |
 | No answer, or an ambiguous one | Nothing. | Not an approval (PS-AUT-011); the agent asks again or treats the reply as `reject`. | PS-AUT-011 |
 
-**PS-BST-009** [trace] The agent MUST seek approval of a bootstrap proposal through one `approval` question offering `approve`, `modify`, `task-only` and `reject`. `task-only` writes nothing, and the proposal's non-`proposed` items apply with authority `instruction` for this run, their resolutions citing `task:P-NNN#<item-id>`; `reject` ends the run as `cancelled`. In a non-interactive run the agent MUST record the proposal in `proposals[]` and write nothing, and MUST apply it as if accepted `task-only`, with answer source `assumed`, only when the run context sets `PATSTACK_ASSUME_RECOMMENDED=1`. (proposed: ADR-0019, ADR-0023)
+**PS-BST-009** [trace] The agent MUST seek approval of a bootstrap proposal through one `approval` question offering `approve`, `modify`, `task-only` and `reject`. `task-only` writes nothing, and the proposal's non-`proposed` items apply with authority `instruction` for this run, their resolutions citing `task:P-NNN#<item-id>`; `reject` ends the run as `cancelled`. In a non-interactive run the agent MUST record the proposal in `proposals[]` and write nothing, and MUST apply it as if accepted `task-only`, with answer source `assumed`, only when the run context sets `PATSTACK_ASSUME_RECOMMENDED=1`. (proposed: ADR-0023)
 
 **PS-BST-053** [trace] The agent MUST ask the `approval` question for a bootstrap proposal before any other `approval` question of the same `persist` entry, and when it is answered `reject`, MUST perform no other write in the run.
 
@@ -273,8 +273,8 @@ A skill that declares no primary contract never bootstraps: its runs are in `con
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

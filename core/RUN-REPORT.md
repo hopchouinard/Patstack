@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-RPT
-- Depends on proposed ADRs: ADR-0019, ADR-0022, ADR-0023
+- Depends on proposed ADRs: ADR-0022, ADR-0023
 
 ## Purpose
 
@@ -30,7 +30,7 @@ A report records what one run did with the knowledge it had. Reading an old repo
 
 ## 2. Delivery
 
-**PS-RPT-002** [trace] The agent MUST write a run report to the path in `PATSTACK_RUN_REPORT` when that variable is set, and MUST present the run summary in every interactive run. (proposed: ADR-0019, ADR-0023)
+**PS-RPT-002** [trace] The agent MUST write a run report to the path in `PATSTACK_RUN_REPORT` when that variable is set, and MUST present the run summary in every interactive run. (proposed: ADR-0023)
 
 Delivery works as follows:
 
@@ -72,7 +72,7 @@ The schema fixes structure: field names, types, required fields, enumerations an
 
 Evidence and free-text fields state facts (argv, exit codes, compared values, path tokens, item references), not wall-clock times or durations, and contain no secrets (PS-EXE-010): a secret is replaced by `[redacted]` before the report is assembled.
 
-**PS-RPT-008** [trace] The run report `operator` MUST name the human who answers in the run: `PATSTACK_OPERATOR` when set, else the version-control `user.name` read by a core read, else the name the operator states; it MUST NOT name the agent. (proposed: ADR-0019, ADR-0023)
+**PS-RPT-008** [trace] The run report `operator` MUST name the human who answers in the run: `PATSTACK_OPERATOR` when set, else the version-control `user.name` read by a core read, else the name the operator states; it MUST NOT name the agent. (proposed: ADR-0023)
 
 "The name the operator states" is a name given in the invocation text or in an answer during the run; no question asks for it. When none of the three yields a name, `operator` is the string `unidentified`. In an interactive run that writes, every record written then carries `approved_by: unidentified`, because `approved_by` always equals the run report `operator` (PS-SKL-011); the approval question shows that value with the rest of the change, so the operator can reject it and set `PATSTACK_OPERATOR` or the version-control `user.name` before running again.
 
@@ -411,6 +411,6 @@ Before the summary, the agent can explain the failing test and what it suggests.
 | ADR | Title | Status |
 |---|---|---|
 | [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) | Behavioural evaluation | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

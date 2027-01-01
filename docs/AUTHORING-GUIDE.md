@@ -3,14 +3,14 @@
 - Status: Draft
 - Normative: no
 - Core version: 0.1
-- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0019, ADR-0022, ADR-0023
+- Depends on proposed ADRs: ADR-0007, ADR-0014, ADR-0017, ADR-0018, ADR-0022, ADR-0023
 
 This guide takes you from an empty directory to a skill package that you can show, by inspection, satisfies the skill package checks CHK-001 to CHK-016 of [CONFORMANCE](../core/CONFORMANCE.md#22-skill-package-checks). It then works through three complete examples: `code-review`, `grill-with-me` and `architecture`.
 
 Read it with three facts in mind:
 
 - **It is informative.** Every rule it mentions is owned by a core document and is cited by its requirement ID. Where this guide and a requirement disagree, the requirement governs ([core/README.md](../core/README.md#normative-and-informative-text)).
-- **It is written against a draft.** The manifest format (`patstack.yaml`, ADR-0008) and the document representation (ADR-0006) are decided, as are knowledge locations (ADR-0009), authority (ADR-0010), the trusted revision (ADR-0011) and exceptions (ADR-0012), but most of core 0.1 is still a proposal. The question blocks and the run report all depend on proposed ADRs, listed in the status block above; a decision on any of them can change what this guide tells you to write.
+- **It is written against a draft.** The manifest format (`patstack.yaml`, ADR-0008) and the document representation (ADR-0006) are decided, as are knowledge locations (ADR-0009), authority (ADR-0010), the trusted revision (ADR-0011), exceptions (ADR-0012), profile distribution (ADR-0013), versioning (ADR-0015), the run context (ADR-0019) and who can run the discovery tool (ADR-0026), but most of core 0.1 is still a proposal. The question blocks and the run report all depend on proposed ADRs, listed in the status block above; a decision on any of them can change what this guide tells you to write.
 - **A program checks only part of your work.** `tools/` holds a validator that checks a manifest, knowledge documents and run reports, in part. It does not check a package as a whole, and no behavioural harness exists, so no skill can claim conformance to core 0.1 (PS-CNF-001). What you can do today is run the validator on your package's files and verify the rest by hand.
 
 All three examples are **illustrative, not shipped**: `code-review`, `grill-with-me` and `architecture` are the reference skills of INTENT Phase 3, after the Phase 2 shared runtime, and no file under `skills/` exists for them in core 0.1. Names, versions, paths and dates in the examples are invented.

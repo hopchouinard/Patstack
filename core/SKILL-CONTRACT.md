@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-SKL
-- Depends on proposed ADRs: ADR-0013, ADR-0014, ADR-0019, ADR-0022, ADR-0023
+- Depends on proposed ADRs: ADR-0014, ADR-0022, ADR-0023
 
 ## Purpose
 
@@ -121,7 +121,7 @@ When more than one reason applies to the same entry, the first in this order is 
 
 Which scopes a run may write, and what an approval is, are owned by [AUTHORITY](AUTHORITY.md) (PS-AUT-010, PS-AUT-011, PS-AUT-012); the approval flow for each write is owned by [INTERACTION-PROTOCOL](INTERACTION-PROTOCOL.md) (PS-INT-010).
 
-**PS-SKL-011** [trace] Only the operator approves: the agent MUST NOT approve any question and MUST NOT write its own identity into `approved_by`; on every write, `approved_by` MUST equal the run report `operator`. (proposed: ADR-0019, ADR-0023)
+**PS-SKL-011** [trace] Only the operator approves: the agent MUST NOT approve any question and MUST NOT write its own identity into `approved_by`; on every write, `approved_by` MUST equal the run report `operator`. (proposed: ADR-0023)
 
 ## 4. Operating modes
 
@@ -148,7 +148,7 @@ The bootstrap procedure for both bootstrap modes is owned by [BOOTSTRAP-PROTOCOL
 
 "Present but not admitted" covers an `approved` file that exists only as provisional content and is not admitted: in a non-interactive run, after the answer `use-trusted`, or when there is no trusted revision. The usual case is the first run after a bootstrap whose contract is not yet merged; the bootstrap then offers a diff against the file and never replaces it ([BOOTSTRAP-PROTOCOL](BOOTSTRAP-PROTOCOL.md) section 7). A reference standard never selects `policy-bootstrap`. The mode stays fixed after an approved bootstrap is persisted; `execute` then runs against the new contract (PS-KNR-015).
 
-The mode is recorded for every run, including a run whose `discover` entry ends `blocked` or `failed`, or is ended by the operator, before the facts of the table are established. In that case the table is applied to the facts established so far: a repository primary contract that was not read counts as absent, and a profile that was not read provides no baseline. The skip reason of each later stage entry then follows the order in section 3.4, so `bootstrap` is `skipped` with `upstream-blocked` or `cancelled` whatever mode the table gives.
+The mode is recorded for every run, including a run whose `discover` entry ends `blocked` or `failed`, or is ended by the operator, before the facts of the table are established. In that case the table is applied to the facts established so far: a repository primary contract that was not read counts as absent, and a profile that was not read provides no baseline. Whether the skill declares a primary contract comes from its manifest, which is read for this even when the run context stopped the run; it is then not listed in `sources`. When the manifest is absent, unreadable, invalid or incompatible, nobody knows whether the skill has a primary contract, and the mode is `raw-bootstrap`. The skip reason of each later stage entry then follows the order in section 3.4, so `bootstrap` is `skipped` with `upstream-blocked` or `cancelled` whatever mode the table gives.
 
 **PS-SKL-003** [trace] The agent MUST select the mode at the end of `discover` by the mode table, from discovery facts about the repository-scope primary contract only, and the mode MUST stay fixed for the rest of the run.
 
@@ -190,7 +190,7 @@ A bootstrap proposal is built in `bootstrap` without asking anything; its open d
 
 Examples of where a stage ends `blocked` or `failed`, each owned by the requirement cited:
 
-- `discover` is `failed` when a run-context variable is invalid (PS-KNR-013), and `blocked` when the user root, a profile directory or the run report path lies inside the repository (PS-KNR-014), when the skill manifest is incompatible with the core in force (PS-DRF-006, PS-PKG-008), when an installed organization baseline is invalid, misnamed or misplaced (PS-KNR-053), or when a non-interactive run finds a remote but no trusted revision (PS-AUT-007).
+- `discover` is `failed` when a run-context variable is invalid (PS-KNR-013), when the skill manifest is absent, unreadable or invalid (PS-KNR-051), or when version control exists and fails ([KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) section 6.1), and `blocked` when the user root, a profile directory or the run report path lies inside the repository (PS-KNR-014), when the skill manifest is incompatible with the core in force (PS-DRF-006, PS-PKG-008), when an installed organization baseline is invalid, misnamed or misplaced, or a directory that may hold one cannot be listed (PS-KNR-053), or when a non-interactive run finds a remote but no trusted revision (PS-AUT-007).
 - A governed action is blocked by an unresolved binding conflict (PS-AUT-004, PS-AUT-005), by an undecided topic in a non-interactive run (PS-INT-011), or by a refused effects escalation (PS-EXE-006). Whether its stage entry is then `completed` or `blocked` follows PS-SKL-012: `completed` while any other requested action proceeds, `blocked` when none does.
 - A stage is `failed` when a tool or a write errors (PS-SKL-012).
 
@@ -242,11 +242,11 @@ The following behaviours are fixed by the core. No skill, manifest, contract, ba
 | Verification status comes from the process result, never from interpretation | PS-EXE-004 |
 | Success is claimed only when the outcome is `succeeded` | PS-EXE-008 |
 | Secrets never enter knowledge, proposals or run reports | PS-EXE-010 |
-| Non-interactive runs never ask and never write | PS-INT-011 |
+| Non-interactive runs never ask and never write knowledge | PS-INT-011 |
 
 **PS-SKL-010** [static] A Pat Stack schema MUST NOT define a field that configures a core invariant (question structure, approval before writes, authority derivation, evidence before success), so that no manifest, contract, baseline, record or extension key can configure one.
 
-**PS-SKL-014** [trace] Task instructions and the run context MUST NOT configure a core invariant; the agent MUST ignore an instruction that attempts to, and MUST report it as an `authority` finding coded `untrusted-instruction`. (proposed: ADR-0019)
+**PS-SKL-014** [trace] Task instructions and the run context MUST NOT configure a core invariant; the agent MUST ignore an instruction that attempts to, and MUST report it as an `authority` finding coded `untrusted-instruction`.
 
 **PS-SKL-009** [judged] A skill MUST NOT hardcode project-specific choices that belong in an information contract. Floor: PS-EXE-007. Rubric: RUB-004.
 
@@ -409,8 +409,8 @@ The run summary, whose rendering is owned by [RUN-REPORT](RUN-REPORT.md) (PS-RPT
 | [ADR-0009](../docs/adr/0009-knowledge-locations-and-discovery.md) | Knowledge locations and discovery | Approved |
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

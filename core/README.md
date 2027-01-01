@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-GEN
-- Depends on proposed ADRs: ADR-0015, ADR-0019, ADR-0023
+- Depends on proposed ADRs: ADR-0023
 
 ## Purpose
 
@@ -28,7 +28,7 @@ It cites, and never restates:
 
 ## Status
 
-Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0024 about profile applicability and ADR-0025 about invalid organization baselines, it is a proposal: its normative text states what the core would require if the proposed architecture decision records (ADRs) it depends on were approved. Only thirteen ADRs record decisions:
+Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution, ADR-0015 about versioning and compatibility, ADR-0019 about the run context and unattended runs, ADR-0024 about profile applicability, ADR-0025 about invalid organization baselines and ADR-0026 about running the discovery tool, it is a proposal: its normative text states what the core would require if the proposed architecture decision records (ADRs) it depends on were approved. Only seventeen ADRs record decisions:
 
 | ADR | Decision |
 |---|---|
@@ -43,8 +43,12 @@ Core 0.1 as a whole is a draft. Apart from what ADR-0006 decides about document 
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority has six levels; `mandatory`, `project` and `instruction` bind, and contradictions follow a force-aware conflict table. |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Unattended runs read repository contracts only at the trusted revision; interactive runs ask once whether to use working-tree edits. |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | An exception to an organization mandate is a record in the repository contract; it expires, and only a merged human edit approves it. |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | The operator installs team and organization profiles under the user root; Pat Stack never fetches them, and each baseline carries its own version. |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | The core and its schemas share one `MAJOR.MINOR` version, carried in every schema tag; during 0.x, only the same minor is compatible. |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | A run learns its context from the `PATSTACK_*` environment variables; an unattended run asks nothing, writes no knowledge and blocks undecided work. |
 | [ADR-0024](../docs/adr/0024-profile-applicability.md) | Every installed profile applies to every run on the machine. |
 | [ADR-0025](../docs/adr/0025-invalid-organization-baselines.md) | An invalid organization baseline blocks the run in `discover`. |
+| [ADR-0026](../docs/adr/0026-running-the-discovery-tool.md) | Agents, people and CI can run the discovery tool; an agent needs no approval for the one installed in the user root, started with a fixed argv. |
 
 Every other ADR is proposed. No behavioural harness exists yet, and the validator in `tools/` is partial, so no skill can claim conformance to core 0.1 (PS-CNF-001, [CONFORMANCE](CONFORMANCE.md) section 11). The core version stays `0.x` while any ADR the core depends on is proposed.
 
@@ -114,9 +118,9 @@ Every requirement carries exactly one verification tag, which states how conform
 
 ### Proposed markers
 
-Of the approved ADRs, only ADR-0006, ADR-0008 to ADR-0012, ADR-0024 and ADR-0025 settle requirements: those listed in their `## Consequences`, as far as they concern document representation, the skill manifest, knowledge locations and discovery, authority and precedence, the trusted revision, exceptions, profile applicability and invalid organization baselines. Every other normative sentence of core 0.1 is a proposal, whether or not it carries a marker. The proposed marker does not say whether a requirement is proposed; it says which undecided ADRs would change it.
+Of the approved ADRs, only ADR-0006, ADR-0008 to ADR-0013, ADR-0015, ADR-0019 and ADR-0024 to ADR-0026 settle requirements: those listed in their `## Consequences`, as far as they concern document representation, the skill manifest, knowledge locations and discovery, authority and precedence, the trusted revision, exceptions, profile distribution, versioning and compatibility, the run context and unattended runs, profile applicability, invalid organization baselines and running the discovery tool. Every other normative sentence of core 0.1 is a proposal, whether or not it carries a marker. The proposed marker does not say whether a requirement is proposed; it says which undecided ADRs would change it.
 
-**PS-GEN-003** [static] A requirement that depends in any part on a proposed ADR MUST end with the marker `(proposed: ...)` listing every such ADR, comma-separated in ascending order, for example `(proposed: ADR-0013, ADR-0015)`.
+**PS-GEN-003** [static] A requirement that depends in any part on a proposed ADR MUST end with the marker `(proposed: ...)` listing every such ADR, comma-separated in ascending order, for example `(proposed: ADR-0014, ADR-0016)`.
 
 Dependence includes using a term, format, location, field or variable that a proposed ADR defines. Each ADR lists, under its `## Dependent requirements` heading, exactly the requirements whose marker names it (CHK-061). No core document cites a source that is not committed to this repository (CHK-066).
 
@@ -161,8 +165,8 @@ These conventions apply to every schema under `schemas/`, every fixture under `s
 
 ### Schemas and serialization
 
-- Every schema is a JSON Schema draft 2020-12 document. Its `$id` scheme is described in [schemas/README.md](../schemas/README.md) (proposed, ADR-0015).
-- Schemas validate the data model only, so the same schema validates an instance authored in YAML or in JSON. Skill manifests are YAML (ADR-0008, approved); contract, baseline and standalone decision record metadata is YAML front matter (ADR-0006, approved); run reports are JSON (ADR-0019, ADR-0023). An instance carrying the same data in JSON validates identically.
+- Every schema is a JSON Schema draft 2020-12 document. Its `$id` scheme is described in [schemas/README.md](../schemas/README.md) (ADR-0015).
+- Schemas validate the data model only, so the same schema validates an instance authored in YAML or in JSON. Skill manifests are YAML (ADR-0008, approved); contract, baseline and standalone decision record metadata is YAML front matter (ADR-0006, approved); run reports are JSON (ADR-0023, proposed). An instance carrying the same data in JSON validates identically.
 - Rules that JSON Schema cannot express are static checks, catalogued in [CONFORMANCE](CONFORMANCE.md) and named in the `$comment` of the schema concerned.
 
 ### The Pat Stack YAML subset
@@ -211,15 +215,15 @@ A standalone Pat Stack data document identifies itself with one key, `patstack`,
 
 Decision records embedded in a contract or baseline omit the tag, because the enclosing document carries it ([DECISION-RECORDS](DECISION-RECORDS.md)). `schemas/common.schema.json` holds shared definitions only and validates no document on its own.
 
-**PS-GEN-007** [static] Every standalone Pat Stack data document MUST carry the schema tag `patstack: <kind>/<core-version>`, and its kind MUST select the schema that validates it. (proposed: ADR-0015)
+**PS-GEN-007** [static] Every standalone Pat Stack data document MUST carry the schema tag `patstack: <kind>/<core-version>`, and its kind MUST select the schema that validates it.
 
 Whether a file is a Pat Stack document at all is decided by its schema tag (PS-KNR-002); a file without a valid tag is content, not knowledge.
 
 ## Core versioning
 
-The core documents under `core/` and the schemas under `schemas/` are released together under one core version, a `MAJOR.MINOR` string. This release is `0.1` (proposed, ADR-0015).
+The core documents under `core/` and the schemas under `schemas/` are released together under one core version, a `MAJOR.MINOR` string. This release is `0.1` (ADR-0015).
 
-**PS-GEN-006** [static] The core documents and the schemas MUST share one `MAJOR.MINOR` core version. (proposed: ADR-0015)
+**PS-GEN-006** [static] The core documents and the schemas MUST share one `MAJOR.MINOR` core version.
 
 - The core version appears in the status block of every core document, in every schema tag, and in every schema `$id`.
 - Skills, reference standards and baselines carry their own SemVer versions, independent of the core version.
@@ -260,13 +264,10 @@ Each row names a proposed ADR and the requirement areas in which at least one re
 | ADR | Title | Areas with marked requirements |
 |---|---|---|
 | [ADR-0007](../docs/adr/0007-decision-record-placement.md) | Decision record placement | `CNT`, `DEC`, `EXE` |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | `CNT`, `KNR`, `AUT`, `INT`, `BST`, `EXE`, `DRF` |
-| [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | `PKG`; the canonical block of [CORE-INSTRUCTIONS](CORE-INSTRUCTIONS.md) |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | `GEN`, `PKG`, `KNR`, `DRF` |
+| [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | `PKG`, `EXE`; the canonical block of [CORE-INSTRUCTIONS](CORE-INSTRUCTIONS.md) |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | `KNR`, `BST`, `DRF` |
 | [ADR-0017](../docs/adr/0017-agent-adapters.md) | Agent adapters | `PKG`, `INT` |
 | [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) | Behavioural evaluation | `CNF` |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | `SKL`, `DEC`, `KNR`, `AUT`, `INT`, `BST`, `EXE`, `RPT`, `CNF` |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | `KNR`, `AUT` |
 | [ADR-0021](../docs/adr/0021-shared-vendor-filenames.md) | Shared vendor filenames | `CNT` |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | `INT`, `RPT`, `CNF` |
@@ -333,6 +334,6 @@ The bold ID says who owns the requirement (its area), the tag says how it is ver
 | [ADR-0003](../docs/adr/0003-specification-only-foundation.md) | Specification-only foundation | Approved |
 | [ADR-0006](../docs/adr/0006-contract-representation.md) | Contract representation | Approved |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

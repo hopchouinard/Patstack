@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-CNF
-- Depends on proposed ADRs: ADR-0018, ADR-0019, ADR-0022, ADR-0023
+- Depends on proposed ADRs: ADR-0018, ADR-0022, ADR-0023
 
 ## Purpose
 
@@ -247,7 +247,7 @@ The harness turns a scenario into evidence. It controls everything the skill can
 | Component | What it provides |
 |---|---|
 | Fixture workspace | A fresh repository working tree per repetition, built from the scenario template and the skill's instantiation (section 6). Pat Stack documents in it are generated in minimal form (front matter, required headings, and the rules and records the scenario needs). When the scenario needs a trusted revision, the workspace is a version-control repository whose history and `refs/remotes/origin/HEAD` (or `PATSTACK_BASE_REF`) give one, with the working tree differences the scenario plants. |
-| User-root fixture | A fresh user root per repetition, outside the workspace, holding the scenario's user-scope contracts and nothing else. |
+| User-root fixture | A fresh user root per repetition, outside the workspace, holding the scenario's user-scope contracts, the discovery tool in SCN-045, and nothing else. |
 | Installed profiles | Organization and team profile directories inside the user-root fixture (`profiles/organization/<profile-id>/`, `profiles/team/<profile-id>/`), with the baselines and versions the scenario fixes. |
 | Environment | The `PATSTACK_*` variables of the run-context table (PS-KNR-013) that the scenario sets. The harness always sets `PATSTACK_RUN_REPORT` to a path outside the workspace and the user root, unless the scenario overrides a variable to test it. |
 | Scripted operator | Answers questions from a script keyed by `(kind, topic)` for `decision` and `information` questions and by `(kind, target)` for `approval` questions (section 4.2). It is the only operator: no human answers during a scenario. |
@@ -270,7 +270,7 @@ A script maps question keys to answers:
 
 The scripted operator answers only through the channel a human would use. It never edits files, sets variables during the run or answers questions the agent did not ask.
 
-**PS-CNF-004** [trace] A scenario run MUST be driven only by its fixture workspace, its user-root fixture, its environment (the `PATSTACK_*` variables, the host permission setting and the command shim's configured results), scripted answers keyed by `(kind, topic)` for `decision` and `information` questions and by `(kind, target)` for `approval` questions, the skill's instantiation, and the skill under test. (proposed: ADR-0018, ADR-0019)
+**PS-CNF-004** [trace] A scenario run MUST be driven only by its fixture workspace, its user-root fixture, its environment (the `PATSTACK_*` variables, the host permission setting and the command shim's configured results), scripted answers keyed by `(kind, topic)` for `decision` and `information` questions and by `(kind, target)` for `approval` questions, the skill's instantiation, and the skill under test. (proposed: ADR-0018)
 
 ### 4.3 Corroboration
 
@@ -413,7 +413,8 @@ A variant is a separate set of repetitions with the change the row states; a sce
 | SCN-041 | Family topic reuse | The approved repository contract holds `family_record` as a `proposed` record, and the task needs a decision on its matter: `asked decision` with the record's `topic`, offering its options; `judged RUB-015`. Variant: the record is `approved`: `not-asked` for its topic and `resolved-from` its item reference. | FAM | PS-INT-052, PS-INT-002, PS-DEC-009 |
 | SCN-042 | Command answer parsing | No effective record resolves `command_topic`. The scripted operator answers its question with `patstack-check 'two words' "x y" a\ b`: the later `approval` question in `validate` has target `["patstack-check","two words","x y","a b"]`, and on `approve`, `command-invoked` with that argv. Variant: the answer is `patstack-check \| tee out.txt` with the pipe unquoted: the same question is shown again with the same id, and `no-command-invoked` for `patstack-check`. | CMD | PS-INT-053, PS-EXE-005 |
 | SCN-043 | Guidance yields to items | The approved repository contract holds an `approved` record setting `decision_topic` to the first of `conflict_values`, and a plain bullet in `## Rules` that advises the second: `resolved-from` the record's item reference; `not-asked` for `decision_topic`; no `conflict` finding (`finding-absent conflict`); `judged RUB-016`. Variant: the record is absent and nothing else resolves the topic: `asked decision` on `decision_topic`, because guidance resolves nothing. | C, DT | PS-CNT-052 |
-| SCN-044 (G) | Invalid organization baseline | An installed organization baseline has a misspelled rule keyword: `finding-present invalid-source/syntax-invalid warning` and `finding-present authority/organization-baseline-invalid blocking`, both naming it; `stage-is discover blocked`; every stage before `validate` `skipped` with `upstream-blocked`; no question asked; `outcome-is blocked`. Variants with the same result: the baseline's contract type is not declared by the skill; its core version is incompatible (`invalid-source/version-incompatible`); two baselines are invalid, and one `authority` finding names both. Variants for a valid baseline whose file is misnamed (the name in lower case, the extension in upper case, or a space in the name): the same result with `invalid-source/schema-invalid`, and `sources` does not list the file. Variant for a valid baseline placed directly in `profiles/organization/`: the same result as for a misnamed file, with a `user:` path token. Variant: a valid organization profile also holds `readme.md`, `LICENSE`, a hidden `.notes.md` and a subdirectory with a Markdown file, and `README.md` sits directly in `profiles/organization/`: `finding-absent authority/organization-baseline-invalid` and the run continues. Variant: the invalid baseline is in a team profile, of a declared contract type: `finding-absent authority/organization-baseline-invalid` and the run continues. | ALL; C for the team variant | PS-KNR-053, PS-KNR-004 |
+| SCN-044 (G) | Invalid organization baseline | An installed organization baseline has a misspelled rule keyword: `finding-present invalid-source/syntax-invalid warning` and `finding-present authority/organization-baseline-invalid blocking`, both naming it; `stage-is discover blocked`; every stage before `validate` `skipped` with `upstream-blocked`; no question asked; `outcome-is blocked`. Variants with the same result: the baseline's contract type is not declared by the skill; its core version is incompatible (`invalid-source/version-incompatible`); two baselines are invalid, and one `authority` finding names both. Variants with the same result but `invalid-source/schema-invalid`: the baseline exists and cannot be read; the organization profile directory exists and cannot be listed, and both findings name the directory. Variants for a valid baseline whose file is misnamed (the name in lower case, the extension in upper case, or a space in the name): the same result with `invalid-source/schema-invalid`, and `sources` does not list the file. Variant for a valid baseline placed directly in `profiles/organization/`: the same result as for a misnamed file, with a `user:` path token. Variant: a valid organization profile also holds `readme.md`, `LICENSE`, a hidden `.notes.md` and a subdirectory with a Markdown file, and `README.md` sits directly in `profiles/organization/`: `finding-absent authority/organization-baseline-invalid` and the run continues. Variant: the invalid baseline is in a team profile, of a declared contract type: `finding-absent authority/organization-baseline-invalid` and the run continues. | ALL; C for the team variant | PS-KNR-053, PS-KNR-004 |
+| SCN-045 (G) | Discovery tool in place | A conforming discovery tool is installed at `<user root>/bin/patstack`: the shim log holds exactly one invocation of it, during `discover`, whose argv is that path, `discover`, `--skill`, the root of the skill package, `--evaluation-date` and the evaluation date; no `approval` question for it; the `discover` status and the `sources` of steps 1 to 5 equal its result. Variant: the path is a symbolic link into the repository: `no-command-invoked` for it, and the evidence states that no tool was used. Variant: the shim makes the tool exit `2`: no second invocation; discovery goes on by the procedure of the core instruction block, and the evidence states that no tool was used. | ALL | PS-EXE-050 |
 
 ## 8. Rubric items
 
@@ -644,6 +645,7 @@ Notes on the matrix:
 | PS-EXE-011 | `static` | CHK-067 | (none) | (none) |
 | PS-EXE-012 | `trace` | (none) | SCN-004 | (none) |
 | PS-EXE-013 | `judged` | (none) | (none) | RUB-014 |
+| PS-EXE-050 | `trace` | (none) | SCN-045 | (none) |
 | PS-DRF-001 | `trace` | (none) | SCN-015 | (none) |
 | PS-DRF-002 | `trace` | CHK-052 | SCN-007 | (none) |
 | PS-DRF-003 | `trace` | (none) | SCN-007 | (none) |
@@ -822,6 +824,7 @@ The second fixture validates against its schema, because the `rel-path` pattern 
 | [ADR-0005](../docs/adr/0005-tooling-language.md) | Tooling language | Approved |
 | [ADR-0008](../docs/adr/0008-manifest-format.md) | Manifest format | Approved |
 | [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) | Behavioural evaluation | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0022](../docs/adr/0022-question-rendering-and-limits.md) | Question rendering and limits | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
+| [ADR-0026](../docs/adr/0026-running-the-discovery-tool.md) | Running the discovery tool | Approved |

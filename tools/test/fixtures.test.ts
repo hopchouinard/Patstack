@@ -86,8 +86,8 @@ it('has one entry for each fixture, and every context an entry names (CHK-063)',
 const adrDir = resolve(import.meta.dirname, '../../docs/adr');
 const adrs = readdirSync(adrDir).filter((name) => /^(?!0000)\d{4}-.*\.md$/.test(name));
 
-it('has the 25 decision records of this repository', () => {
-  expect(adrs).toHaveLength(25);
+it('has the 26 decision records of this repository', () => {
+  expect(adrs).toHaveLength(26);
 });
 
 it('finds the supersessions among them settled on both sides (CHK-064)', () => {

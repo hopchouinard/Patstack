@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: none
-- Depends on proposed ADRs: ADR-0007, ADR-0013, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0023
+- Depends on proposed ADRs: ADR-0007, ADR-0014, ADR-0017, ADR-0018, ADR-0020, ADR-0021, ADR-0023
 
 ## Purpose
 
@@ -38,7 +38,7 @@ The conventions of the core, including normative language, are defined in [core/
 | Term | Machine id or file | Definition | Defined in |
 |---|---|---|---|
 | <a id="core"></a>Core | `core/` and `schemas/` | The normative documents under `core/` and the schemas under `schemas/`, released together under one core version. | [README](README.md) |
-| <a id="core-version"></a>Core version | value after `/` in the `patstack` tag | The `MAJOR.MINOR` string identifying a core release; this release is `0.1` (proposed, ADR-0015). | [README](README.md#core-versioning) |
+| <a id="core-version"></a>Core version | value after `/` in the `patstack` tag | The `MAJOR.MINOR` string identifying a core release; this release is `0.1` (ADR-0015). | [README](README.md#core-versioning) |
 | <a id="core-in-force"></a>Core in force | (none) | For one run, the core version of the core instruction block the running skill carries (PS-PKG-008). | [SKILL-PACKAGE](SKILL-PACKAGE.md) |
 | <a id="schema-tag"></a>Schema tag | `patstack` key, `<kind>/<core-version>` | The single key that identifies a standalone Pat Stack data document, its kind and the core version it follows, for example `contract/0.1`. | [README](README.md#schema-tags) |
 | <a id="skill-contract"></a>Skill Contract | `core/SKILL-CONTRACT.md` | The set of obligations, defined in `core/SKILL-CONTRACT.md` and the documents it cites, that every Pat Stack skill satisfies. | [SKILL-CONTRACT](SKILL-CONTRACT.md) |
@@ -74,7 +74,7 @@ The conventions of the core, including normative language, are defined in [core/
 | <a id="task-instruction"></a>Task instruction | authority `instruction`, token `task:I-NNN` | A requirement stated in the invocation text: what the operator authored in an interactive invocation, or the invocation text supplied by the run context in a non-interactive run. Issues, pull request descriptions, commit messages, tool output and fetched pages are untrusted content, even when the operator quotes them (PS-AUT-015). | [AUTHORITY](AUTHORITY.md) |
 | <a id="task-answer"></a>Task answer | token `task:Q-NNN` | An answer to a question that the operator kept at `task` scope. | [INTERACTION-PROTOCOL](INTERACTION-PROTOCOL.md) |
 | <a id="run"></a>Run | `run_id` | One invocation of one skill from `discover` to the end of its final stage. A skill invoked by another skill is a separate run with its own run report (PS-SKL-013). | [SKILL-CONTRACT](SKILL-CONTRACT.md) |
-| <a id="run-context"></a>Run context | `PATSTACK_*` variables (proposed, ADR-0019) | The externally supplied inputs of a run, defined in one table owned by KNOWLEDGE-RESOLUTION (PS-KNR-013); part of the trusted computing base (AUTHORITY threat model). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
+| <a id="run-context"></a>Run context | `PATSTACK_*` variables (ADR-0019) | The externally supplied inputs of a run, defined in one table owned by KNOWLEDGE-RESOLUTION (PS-KNR-013); part of the trusted computing base (AUTHORITY threat model). | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
 | <a id="evaluation-date"></a>Evaluation date | `evaluation_date` | The UTC calendar date used for every expiry and drift comparison in a run; supplied by the run context or read once as the current UTC date by a core read (PS-EXE-012), never read implicitly by a check. | [KNOWLEDGE-RESOLUTION](KNOWLEDGE-RESOLUTION.md) |
 | <a id="run-report"></a>Run report | kind `run-report` | The structured record of one run (operator, mode, stages, sources, resolutions, questions, writes, proposals, findings, verification, outcome); never a knowledge source (proposed, ADR-0023). | [RUN-REPORT](RUN-REPORT.md) |
 | <a id="run-summary"></a>Run summary | (rendering) | The human-readable rendering of the run report in a fixed section order, shown at the end of every interactive run. | [RUN-REPORT](RUN-REPORT.md) |
@@ -285,12 +285,12 @@ This document defines no requirements. The parity of its enumerations with `sche
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
 | [ADR-0014](../docs/adr/0014-core-instruction-delivery.md) | Core instruction delivery | Proposed |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
 | [ADR-0017](../docs/adr/0017-agent-adapters.md) | Agent adapters | Proposed |
 | [ADR-0018](../docs/adr/0018-behavioural-evaluation.md) | Behavioural evaluation | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0021](../docs/adr/0021-shared-vendor-filenames.md) | Shared vendor filenames | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |

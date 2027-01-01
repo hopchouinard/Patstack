@@ -4,7 +4,7 @@
 - Normative: yes
 - Core version: 0.1
 - Requirement area: PS-KNR
-- Depends on proposed ADRs: ADR-0013, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0023
+- Depends on proposed ADRs: ADR-0016, ADR-0020, ADR-0023
 
 ## Purpose
 
@@ -41,13 +41,13 @@ It cites, and never restates:
 - the package layout, the compatibility rule and the core in force: [SKILL-PACKAGE](SKILL-PACKAGE.md) (PS-PKG-008, PS-PKG-010, PS-PKG-012);
 - stages, stage statuses and mode selection: [SKILL-CONTRACT](SKILL-CONTRACT.md) (PS-SKL-003, PS-SKL-007, PS-SKL-012);
 - question kinds, rendering and non-interactive behaviour: [INTERACTION-PROTOCOL](INTERACTION-PROTOCOL.md) (PS-INT-001, PS-INT-006, PS-INT-011);
-- core reads: PS-EXE-012;
+- core reads, and the installed discovery tool: PS-EXE-012, PS-EXE-050;
 - drift and knowledge-gap detection, including `expired` and `version-incompatible`: [GOVERNANCE-DRIFT](GOVERNANCE-DRIFT.md) (PS-DRF-001, PS-DRF-009, PS-DRF-010);
 - the structure of run report fields: [RUN-REPORT](RUN-REPORT.md) (PS-RPT-001, PS-RPT-005).
 
 ## Conventions
 
-Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0024 about profile applicability and ADR-0025 about invalid organization baselines, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
+Keywords, requirement IDs, verification tags, proposed markers and data conventions follow [core/README.md](README.md#conventions). Core 0.1 is a draft: apart from what ADR-0006 decides about document representation, ADR-0008 about the skill manifest, ADR-0009 about knowledge locations and discovery, ADR-0010 about authority and precedence, ADR-0011 about the trusted revision, ADR-0012 about exceptions, ADR-0013 about profile distribution, ADR-0015 about versioning and compatibility, ADR-0019 about the run context and unattended runs, ADR-0024 about profile applicability, ADR-0025 about invalid organization baselines and ADR-0026 about running the discovery tool, every requirement below is a proposal, and its `(proposed: ...)` marker names the proposed ADRs whose decision would change it.
 
 ## 1. The run context
 
@@ -81,7 +81,7 @@ Reading the run context is the first step of `discover`:
 5. The evaluation date of the run is `PATSTACK_EVALUATION_DATE` when set, else the current UTC calendar date read once. It is recorded in the run report `evaluation_date`, and every expiry and drift comparison of the run uses it; no check reads the clock again.
 6. Context containment (section 4) is checked after validation succeeds.
 
-**PS-KNR-013** [trace] The run context MUST consist exactly of the variables of the run-context table, each read once at the start of `discover` and applied with its default, validation and failure behaviour: a set variable that fails validation, including one set to the empty string, makes `discover` `failed`, with the variable named in the evidence of an `invalid-source` finding coded `schema-invalid`; the evaluation date is a UTC calendar date fixed once for the run. (proposed: ADR-0019)
+**PS-KNR-013** [trace] The run context MUST consist exactly of the variables of the run-context table, each read once at the start of `discover` and applied with its default, validation and failure behaviour: a set variable that fails validation, including one set to the empty string, makes `discover` `failed`, with the variable named in the evidence of an `invalid-source` finding coded `schema-invalid`; the evaluation date is a UTC calendar date fixed once for the run.
 
 ## 2. Inputs
 
@@ -103,7 +103,7 @@ Observations inform questions, proposals and findings; they never resolve a topi
 
 ## 3. Discovery order and locations
 
-All reads are core reads (PS-EXE-012).
+All reads are core reads (PS-EXE-012). When the discovery tool is installed, it performs steps 1 to 5 (PS-EXE-050); the rules are the same either way.
 
 1. Run context (`PATSTACK_*` variables, section 1; defaults when absent); containment check (PS-KNR-014).
 2. Skill package: manifest, core instruction block version (the core in force), reference standards.
@@ -115,7 +115,9 @@ All reads are core reads (PS-EXE-012).
 
 A declared contract type is the `contract` value of an entry of the manifest `contracts[]`, primary or consumed. `<CONTRACT>.md` is the contract type upper-cased plus `.md` (PS-CNT-002): `tech-stack` gives `TECH-STACK.md`.
 
-**PS-KNR-001** [trace] Discovery MUST consult exactly the locations of the discovery order (this section), in order: every scope root for each contract type the manifest declares, plus every installed organization baseline of any contract type; nothing else is a knowledge source. (proposed: ADR-0013)
+Names are compared exactly, letter case included, as the listing of the directory gives them. `review.md` is not `REVIEW.md`, even on a file system that would open one under the name of the other; so a document is found by listing its directory, never by trying to open it.
+
+**PS-KNR-001** [trace] Discovery MUST consult exactly the locations of the discovery order (this section), in order: every scope root for each contract type the manifest declares, plus every installed organization baseline of any contract type; nothing else is a knowledge source.
 
 ### 3.1 Scope roots
 
@@ -133,8 +135,9 @@ The repository root is the version-control top-level directory of the working tr
 6. A Markdown file directly in `<user root>/profiles/organization/`, outside every profile directory, is misplaced: a file whose name ends in `.md` or `.markdown`, in any letter case, does not start with `.`, and whose lower-cased stem is not reserved. `REVIEW.md` there is misplaced; `README.md` is not. Its name and location alone decide; the file is not read and not listed in `sources`. An `invalid-source` finding coded `schema-invalid` names it in its evidence with a `user:` path token, and it blocks the run (PS-KNR-053). Other files there, and files directly in `profiles/team/`, are not consulted and not reported.
 7. When a finding names a file or subdirectory whose name holds a character the path token format does not allow, such as a space, that character is written as `_`.
 8. Every installed profile applies to every run on the machine (ADR-0024).
+9. A directory that does not exist holds nothing. One that exists and cannot be listed is another matter: the user root, `<user root>/profiles/`, `profiles/organization/`, `profiles/team/` or a profile directory. A symbolic link that leads nowhere, at the place of any directory in this list, counts as one that cannot be listed. That includes the user root, whether its path is the default or comes from `PATSTACK_HOME`: validation of the variable (section 1.2) does not reject such a link. But among the entries of `profiles/organization/` and `profiles/team/`, one whose name starts with `.` or ends in `.md` or `.markdown`, in any letter case, is treated as a file, not as a directory. Nothing below a directory that cannot be listed is looked for, and an `invalid-source` finding coded `schema-invalid` names the directory in its evidence, with a `user:` path token or, for the user root itself, as the user root. Such a directory also blocks the run (PS-KNR-053), because it may hold mandates that nobody can see, unless it is `profiles/team/` or a directory in it, which carries no mandate.
 
-**PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load. (proposed: ADR-0013)
+**PS-KNR-010** [trace] Profiles MUST load only from the user root; no repository content can cause a profile to load.
 
 ### 3.3 What is never a knowledge source
 
@@ -146,7 +149,7 @@ The repository root is the version-control top-level directory of the working tr
 
 ### 3.4 Stopping early
 
-When step 1 ends with `discover` `failed` (PS-KNR-013) or `blocked` (PS-KNR-014), discovery reads no knowledge source, and the later stages follow PS-SKL-007. When the manifest's core version is incompatible with the core in force, `discover` is `blocked` with a `drift` finding coded `version-incompatible` (PS-PKG-008, PS-DRF-006). When the manifest itself is invalid, PS-KNR-051 applies. When step 4 finds an unusable organization baseline, `discover` is `blocked` at the end of that step, so that every such baseline is reported at once, and steps 5 to 7 are not performed (PS-KNR-053).
+When step 1 ends with `discover` `failed` (PS-KNR-013) or `blocked` (PS-KNR-014), discovery reads no knowledge source, except the manifest for the mode alone ([SKILL-CONTRACT](SKILL-CONTRACT.md) section 4.1), and the later stages follow PS-SKL-007. When version control fails, `discover` is `failed` at that point (section 6.1). When the manifest's core version is incompatible with the core in force, `discover` is `blocked` with a `drift` finding coded `version-incompatible` (PS-PKG-008, PS-DRF-006). When the manifest itself is invalid, PS-KNR-051 applies. When step 4 finds an unusable organization baseline, or step 3 or 4 a directory that may hold one and cannot be listed (section 3.2), `discover` is `blocked` at the end of step 4, so that every such problem is reported at once, and steps 5 to 7 are not performed (PS-KNR-053).
 
 ## 4. Context containment
 
@@ -158,7 +161,7 @@ A repository is the content under review. If it could supply the user root, a pr
 4. Each profile directory is checked when step 4 lists it, so a symbolic link inside the user root that points into the repository is caught.
 5. Every symbolic link followed while resolving one of these paths also lies outside the repository root. A link lies where its own directory resolves to, whatever it points at. Otherwise a chain from the user root through a link inside the repository to a directory outside it would pass, although the repository chooses where it ends.
 
-**PS-KNR-014** [trace] The user root, every profile directory and the run report path, after symlink resolution, and every symbolic link followed in resolving them, MUST lie outside the repository root; otherwise `discover` is `blocked` with an `authority` finding coded `context-in-repository`. (proposed: ADR-0019, ADR-0023)
+**PS-KNR-014** [trace] The user root, every profile directory and the run report path, after symlink resolution, and every symbolic link followed in resolving them, MUST lie outside the repository root; otherwise `discover` is `blocked` with an `authority` finding coded `context-in-repository`. (proposed: ADR-0023)
 
 The finding's severity is fixed by [AUTHORITY section 15](AUTHORITY.md#15-authority-and-conflict-findings).
 
@@ -166,7 +169,7 @@ The finding's severity is fixed by [AUTHORITY section 15](AUTHORITY.md#15-author
 
 A Pat Stack document identifies itself by its schema tag, the `patstack` key whose value is `<kind>/<core-version>` (PS-GEN-007). The tag is read from the front matter of a Markdown document, extracted by the grammar of PS-CNT-013, or from the top-level mapping of a manifest. A file without a valid schema tag is content, whatever its name.
 
-**PS-KNR-002** [static] A file MUST be treated as a Pat Stack document only if it carries a valid schema tag; any other file is content. (proposed: ADR-0015)
+**PS-KNR-002** [static] A file MUST be treated as a Pat Stack document only if it carries a valid schema tag; any other file is content.
 
 Each discovery location expects one kind:
 
@@ -185,7 +188,7 @@ A file read at a discovery location that carries no valid schema tag, or whose t
 
 AUTHORITY owns what the trusted revision means and which content is admitted (PS-AUT-006, PS-AUT-007). This section owns how the trusted revision is determined, how both versions of each repository document are read, and how their differences are listed.
 
-**PS-KNR-011** [trace] The trusted revision MUST be `PATSTACK_BASE_REF` when set; else, when the repository has a remote-tracking branch, the tip of the default branch as known locally (`refs/remotes/origin/HEAD`); else, when version control has no remote-tracking branch, `HEAD`; else the working tree when there is no version control. When version control exists but the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, or no commit), there is no trusted revision and every repository Pat Stack document is provisional. When a trusted revision exists, repository Pat Stack documents MUST be read at it and in the working tree, and every difference MUST be listed: a document added or removed as a whole as one difference, front matter fields changed, item ids added, removed or changed, and the heading of each section whose other text changed; a rendering of the list MUST show at most 20 lines, followed by the count of the rest. (proposed: ADR-0019)
+**PS-KNR-011** [trace] The trusted revision MUST be `PATSTACK_BASE_REF` when set; else, when the repository has a remote-tracking branch, the tip of the default branch as known locally (`refs/remotes/origin/HEAD`); else, when version control has no remote-tracking branch, `HEAD`; else the working tree when there is no version control. When version control exists but the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, or no commit), there is no trusted revision and every repository Pat Stack document is provisional. When a trusted revision exists, repository Pat Stack documents MUST be read at it and in the working tree, and every difference MUST be listed: a document added or removed as a whole as one difference, front matter fields changed, item ids added, removed or changed, and the heading of each section whose other text changed; a rendering of the list MUST show at most 20 lines, followed by the count of the rest.
 
 ### 6.1 Determining the trusted revision
 
@@ -195,11 +198,17 @@ AUTHORITY owns what the trusted revision means and which content is admitted (PS
 4. Otherwise, with no remote-tracking branch, the trusted revision is the commit `HEAD` resolves to. A local repository, or one created with `init` and never pushed, has no other reviewed state: its last commit is the operator's own, and the threat model gives a fresh clone's author the same control of its default branch ([AUTHORITY](AUTHORITY.md) section 2).
 5. When the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, as in a shallow single-branch checkout, or a repository with no commit), there is no trusted revision. Every repository Pat Stack document is then provisional, and its differences are computed against an empty repository. With a remote, a non-interactive run then stops in `discover` and names `PATSTACK_BASE_REF` as the remedy (PS-AUT-007).
 
+6. Version control is absent only when neither the working directory nor any directory above it holds version-control metadata (for Git, a `.git` entry). When there is some and a version-control read fails, for example because the tool is missing, refuses the directory because of its owner, or cannot read an object, the state of the repository is unknown. That is neither the absence of version control (rule 1) nor a revision that does not resolve (rule 5), so nothing in the repository is trusted, and nothing is offered as provisional: a tool error stopped the stage's own work, and `discover` is `failed` (PS-SKL-012). No finding code applies; the agent says which read failed. An answer is not a failure: that a revision does not resolve, that a revision holds no such file, or that `user.name` is not set.
+
 Discovery never fetches, so "as known locally" means the state of the local clone when the run starts.
 
 ### 6.2 Reading both versions
 
 For each repository discovery location (`<repo root>/<CONTRACT>.md` for each declared contract type), the document is read at the trusted revision with `show <rev>:<path>` and from the working tree as a file. Both are core reads, invoked so that no repository-configured pager, filter, hook or fsmonitor runs (PS-EXE-012). Each version is validated separately (section 7).
+
+Whether the trusted revision holds the document is read from the root of that revision, which `show <rev>:` lists. A name that is not in the list is absent at the revision, which is a fact. A list that cannot be shown, because its objects are not there, or a document that is listed and cannot be shown, is a failed read (section 6.1, rule 6).
+
+A `<CONTRACT>.md` in the working tree that is a symbolic link is not followed. Its text is the link's target, which is also what `show` returns for a link at the trusted revision; following it in the working tree alone would report a difference in every run. Such a file normally fails step 1 of the validation order. Links in the user root and in profiles are followed, within containment (section 4).
 
 ### 6.3 Listing differences
 
@@ -229,6 +238,8 @@ Every document read at a discovery location is validated before any of its items
 
 Validation runs the steps below in order and stops at the first failure. The code of the `invalid-source` finding is the code of that step.
 
+The file is read first. One that exists and cannot be read is an invalid source that fails before step 1, with the code `schema-invalid`; it is listed in `sources` with `valid: false` and never treated as absent. In the user root and in profiles, that includes a symbolic link that leads nowhere. A repository contract that is a symbolic link is read as its target text, wherever it leads (section 6.2), so it starts at step 1.
+
 | Step | What is checked | Code on failure |
 |---|---|---|
 | 1 | Encoding and front matter extraction by the grammar of PS-CNT-013 (no byte order mark, delimiters). A manifest is a whole file and skips this step. | `syntax-invalid` |
@@ -253,7 +264,7 @@ This table is owned here. Every `invalid-source` finding has severity `warning` 
 
 | Code | Meaning | Severity |
 |---|---|---|
-| `schema-invalid` | The schema tag is absent, malformed or of the wrong kind for its location, or the document, a record or the manifest fails its schema or a structural rule of its format (steps 3, 5, 7 and 8d); or a profile subdirectory or a Markdown file in an organization profile is misnamed, or a Markdown file is misplaced directly in `profiles/organization/` (section 3.2). | `warning` |
+| `schema-invalid` | The schema tag is absent, malformed or of the wrong kind for its location, or the document, a record or the manifest fails its schema or a structural rule of its format (steps 3, 5, 7 and 8d); or a profile subdirectory or a Markdown file in an organization profile is misnamed, or a Markdown file is misplaced directly in `profiles/organization/` (section 3.2); or a file cannot be read (section 7.1), or a directory cannot be listed (section 3.2). | `warning` |
 | `yaml-invalid` | Front matter, a manifest or a decision block is not a mapping in the Pat Stack YAML subset (steps 2 and 7). | `warning` |
 | `syntax-invalid` | The document violates the extraction grammar: encoding, front matter delimiters, fences or rule labels (steps 1 and 6). | `warning` |
 | `duplicate-id` | Two items in the document share an item id (step 8a). | `warning` |
@@ -269,13 +280,13 @@ An excluded document provides nothing: it supplies no effective item, it does no
 
 ### 7.4 Incompatible documents
 
-**PS-KNR-019** [trace] A document incompatible with the core in force (PS-PKG-008) MUST be reported as `invalid-source/version-incompatible`; a repository primary contract in that state is handled as an invalid primary contract (bootstrap repair with a migration proposal, PS-DRF-010); any other such document is excluded. (proposed: ADR-0015, ADR-0016)
+**PS-KNR-019** [trace] A document incompatible with the core in force (PS-PKG-008) MUST be reported as `invalid-source/version-incompatible`; a repository primary contract in that state is handled as an invalid primary contract (bootstrap repair with a migration proposal, PS-DRF-010); any other such document is excluded. (proposed: ADR-0016)
 
 ### 7.5 Organization baselines
 
 An organization's `must` items yield only to a valid exception (PS-AUT-005). A run that excluded an unreadable organization baseline and carried on would waive all of its mandates at once, with nobody approving it, so the run stops instead (ADR-0025, approved).
 
-**PS-KNR-053** [trace] When an installed organization baseline fails any step of the validation order, an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, file and subdirectory with the code of its `invalid-source` finding. (proposed: ADR-0013)
+**PS-KNR-053** [trace] When an installed organization baseline cannot be read or fails any step of the validation order, a directory that may hold one cannot be listed (section 3.2), an organization profile directory holds a misnamed Markdown file (section 3.2), `<user root>/profiles/organization/` itself holds a misplaced Markdown file (section 3.2), or a subdirectory of `<user root>/profiles/organization/` that is not hidden has a name that is not a `kebab-id`, `discover` MUST be `blocked` with exactly one `authority` finding coded `organization-baseline-invalid`, whose evidence names every such baseline, directory, file and subdirectory with the code of its `invalid-source` finding.
 
 A misnamed or misplaced file blocks because the filename and the location are part of the format (PS-CNT-050). `review.md` in a profile directory, or `REVIEW.md` beside the profile directories, may hold mandates that would otherwise go unread without anyone noticing, so the run stops until the operator renames, moves or removes it.
 
@@ -297,11 +308,11 @@ For each declared contract type, the effective baselines are:
 
 Installed profiles replace the reference standard; they do not outrank it. A reference standard and an organization baseline of the same type are therefore never effective together. Several organization or team profiles can each provide an effective baseline of the same type; all apply, and their contradictions are handled by PS-AUT-004.
 
-**PS-KNR-012** [trace] When any organization or team profile provides a baseline for a contract type, the skill's reference standard for that type MUST NOT be loaded. (proposed: ADR-0013)
+**PS-KNR-012** [trace] When any organization or team profile provides a baseline for a contract type, the skill's reference standard for that type MUST NOT be loaded.
 
 An organization baseline of a contract type the manifest does not declare is loaded (PS-KNR-001) and constrains the run without entering topic resolution. This is how a mandate such as "never log secrets" in an organization `SECURITY.md` reaches a skill that declares only `review`.
 
-**PS-KNR-016** [trace] For an organization baseline whose contract type the manifest does not declare, only its `must` items MUST be effective; they constrain `execute`, resolve no topics and trigger no questions. (proposed: ADR-0013)
+**PS-KNR-016** [trace] For an organization baseline whose contract type the manifest does not declare, only its `must` items MUST be effective; they constrain `execute`, resolve no topics and trigger no questions.
 
 The baselines of the primary contract's type are also the discovery fact "an organization or team profile provides a baseline for its type" that the mode table consumes (PS-SKL-003); a reference standard never contributes to that fact.
 
@@ -440,7 +451,7 @@ Each `sources` entry carries the path token, the trust assigned by PS-AUT-006, a
 
 Resolution is a function, not a conversation with the model. Its inputs are the sources, the run context, the evaluation date, the task instructions, the subjects of actions, and the operator's answers. Two judged determinations feed it: the topic each task instruction concerns (visible in the resolution that cites it, and contradictions with it judged under PS-AUT-004) and the subject of each action (PS-KNR-018). Given those recorded determinations, nothing else can change the result: not the clock (section 1.2), not the network (section 2), not extension keys (PS-GEN-013), not file system listing order (PS-KNR-050), and not which model runs the skill.
 
-**PS-KNR-007** [trace] Resolution MUST be a pure function of the sources, the run context and the evaluation date: two runs with identical inputs and answers produce identical `resolved` and `overridden`. (proposed: ADR-0019, ADR-0023)
+**PS-KNR-007** [trace] Resolution MUST be a pure function of the sources, the run context and the evaluation date: two runs with identical inputs and answers produce identical `resolved` and `overridden`. (proposed: ADR-0023)
 
 ## Requirements index
 
@@ -468,7 +479,7 @@ Resolution is a function, not a conversation with the model. Its inputs are the 
 | PS-KNR-050 | trace | Deterministic ordering of equal-authority candidates. | SCN-039 |
 | PS-KNR-051 | trace | An absent or invalid manifest makes `discover` `failed`. | SCN-024 |
 | PS-KNR-052 | trace | What `sources` lists, including two entries for a provisional document and untrusted entries for observations. | SCN-013, SCN-026, SCN-028 |
-| PS-KNR-053 | trace | An invalid, misnamed or misplaced organization baseline blocks the run at `discover`. | SCN-044 |
+| PS-KNR-053 | trace | An invalid, unreadable, misnamed or misplaced organization baseline, or a directory that may hold one and cannot be listed, blocks the run at `discover`. | SCN-044 |
 
 ## Examples
 
@@ -555,12 +566,13 @@ The last three rows show why profile maintainers benefit from running the static
 | [ADR-0010](../docs/adr/0010-authority-and-precedence.md) | Authority and precedence | Approved |
 | [ADR-0011](../docs/adr/0011-trusted-revision.md) | Trusted revision | Approved |
 | [ADR-0012](../docs/adr/0012-exceptions.md) | Exceptions | Approved |
-| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Proposed |
-| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Proposed |
+| [ADR-0013](../docs/adr/0013-profile-distribution.md) | Profile distribution | Approved |
+| [ADR-0015](../docs/adr/0015-versioning-and-compatibility.md) | Versioning and compatibility | Approved |
 | [ADR-0016](../docs/adr/0016-contract-migrations.md) | Contract migrations | Proposed |
-| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Proposed |
+| [ADR-0019](../docs/adr/0019-run-context-and-unattended-runs.md) | Run context and unattended runs | Approved |
 | [ADR-0020](../docs/adr/0020-host-memory-files.md) | Host memory files | Proposed |
 | [ADR-0021](../docs/adr/0021-shared-vendor-filenames.md) | Shared vendor filenames | Proposed |
 | [ADR-0023](../docs/adr/0023-run-report-as-evidence.md) | Run report as evidence | Proposed |
 | [ADR-0024](../docs/adr/0024-profile-applicability.md) | Profile applicability | Approved |
 | [ADR-0025](../docs/adr/0025-invalid-organization-baselines.md) | Invalid organization baselines | Approved |
+| [ADR-0026](../docs/adr/0026-running-the-discovery-tool.md) | Running the discovery tool | Approved |

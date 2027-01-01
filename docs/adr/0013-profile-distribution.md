@@ -2,8 +2,8 @@
 patstack: decision-record/0.1
 id: ADR-0013
 kind: choice
-status: proposed
-origin: drafted
+status: approved
+origin: asked
 title: Profile distribution
 topic: patstack.profile-distribution
 statement: >-
@@ -39,13 +39,17 @@ rationale: >-
   each baseline separately keeps drift scoped to the contract type that
   changed. Vendoring profiles into repositories is not recommended because
   repository writers could then edit the mandatory policy that binds them.
+selected: operator-installed
+value: operator-installed
+approved_by: Patrick Chouinard
+approved_on: "2026-12-31"
 ---
 
 # ADR-0013: Profile distribution
 
 ## Status
 
-Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a decision by the maintainer ([process](README.md#process)).
+Approved on 2026-12-31 by Patrick Chouinard. Proposed on 2026-12-03 as an agent's draft; the maintainer answered its question, so the record carries `origin: asked` ([process](README.md#process)). Not superseded.
 
 ## Context
 
@@ -55,7 +59,7 @@ Proposed on 2026-12-03. Drafted by an agent (`origin: drafted`); awaiting a deci
 - Discovery reads every installed organization baseline, whatever its contract type, and team baselines of the contract types a skill declares ([`core/KNOWLEDGE-RESOLUTION.md`](../../core/KNOWLEDGE-RESOLUTION.md), section "Discovery order and locations"; PS-KNR-001, PS-KNR-016). When any profile provides a baseline for a type, the skill's reference standard for that type is not loaded (PS-KNR-012).
 - Drift against baselines is computed per baseline source and version: a repository contract records in `baselines[]` the version of each baseline it was last reconciled against, and [`core/GOVERNANCE-DRIFT.md`](../../core/GOVERNANCE-DRIFT.md) owns the codes `baseline-updated`, `baseline-older` and `baseline-unavailable`. That model only works if each baseline carries a version of its own.
 - Every read the core performs without approval belongs to a closed list (PS-EXE-012, owned by [`core/EXECUTION-PRINCIPLES.md`](../../core/EXECUTION-PRINCIPLES.md)); a network fetch is not on it.
-- The proposed threat model (`core/AUTHORITY.md`, section "Threat model") does not protect against an operator who controls the machine; it protects against repository content and unreviewed changes acquiring authority.
+- The threat model (`core/AUTHORITY.md`, section "Threat model") does not protect against an operator who controls the machine; it protects against repository content and unreviewed changes acquiring authority.
 
 Existing answers searched: [`docs/INTENT.md`](../INTENT.md) s.17 recommends "Baseline distribution: Replaceable, versioned standards profiles" without saying how they travel. INTENT s.3 assigns baseline standards to standards owners; s.6 ("Standards distributed with skills") lets organizations replace the reference standards a skill ships "without rewriting the underlying execution methodology"; s.9 places a `standards/default/` directory in the framework repository and a future `tools/install`; s.11 asks to "load authoritative policies from trusted, approved sources" and to "not allow a repository document to override mandatory organizational constraints"; s.14 lists "Introduce replaceable standards profiles" in phase 5. [ADR-0009](0009-knowledge-locations-and-discovery.md) decides where profiles sit, not how they arrive; [ADR-0024](0024-profile-applicability.md) decides which installed profiles apply to which repository. No earlier ADR decides distribution.
 
@@ -96,22 +100,27 @@ Option A. It keeps network access, credentials and caches out of the core, and g
 
 ## Decision
 
-None yet. This section is completed by the maintainer when the ADR is decided.
+Decided by Patrick Chouinard on 2026-12-31, as recommended: option A (`operator-installed`).
+
+- **Installation:** the operator puts profile directories under the user root by any means. Pat Stack only reads them; it never fetches, updates or writes one.
+- **Trust:** it comes from that location, which the operator controls and no repository can reach.
+- **Versions:** each baseline in a profile carries its own version.
+- **Comparing machines:** discovery lists each installed organization baseline with its version, so that two machines can be compared.
 
 ## Consequences
 
 - `core/KNOWLEDGE-RESOLUTION.md` (area KNR) reads installed profiles in its discovery order, loads every organization baseline, and drops the reference standard when a profile provides a baseline for its type; `core/AUTHORITY.md` (area AUT) assigns `trusted` to installed profiles and derives authority from the profile directory; `core/INFORMATION-CONTRACTS.md` (area CNT) gives each baseline its `profile` and `version`; `core/DECISION-RECORDS.md` lists team and organization stores as installed out of band; `core/BOOTSTRAP-PROTOCOL.md` (area BST) records effective baselines by source and version; `core/GOVERNANCE-DRIFT.md` (area DRF) detects baseline drift per baseline.
 - The conformance catalogue checks that every baseline in one profile directory names that directory as its `profile`.
-- Choosing option B adds a fetch step, a cache location and a network read to the core and its run context. Choosing option C adds a repository row to the authority-by-source table and withdraws the rule that a repository can never cause a profile to load.
+- Option B would have added a fetch step, a cache location and a network read to the core and its run context. Option C would have added a repository row to the authority-by-source table and withdrawn the rule that a repository can never cause a profile to load.
+- This decision settles profile distribution for the following requirements, which no longer carry a proposed marker naming this ADR. Those that also depend on another proposed ADR keep its marker:
+  - PS-CNT-008, PS-CNT-050
+  - PS-KNR-001, PS-KNR-010, PS-KNR-012, PS-KNR-016, PS-KNR-053
+  - PS-AUT-002, PS-AUT-006, PS-AUT-008, PS-AUT-010, PS-AUT-050
+  - PS-INT-051
+  - PS-BST-007
+  - PS-EXE-005
+  - PS-DRF-002
 
 ## Dependent requirements
 
-Requirements whose proposed marker names this ADR:
-
-- PS-CNT-008, PS-CNT-050
-- PS-KNR-001, PS-KNR-010, PS-KNR-012, PS-KNR-016, PS-KNR-053
-- PS-AUT-002, PS-AUT-006, PS-AUT-008, PS-AUT-010, PS-AUT-050
-- PS-INT-051
-- PS-BST-007
-- PS-EXE-005
-- PS-DRF-002
+None. This ADR is approved.
