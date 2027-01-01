@@ -88,6 +88,14 @@ describe('scanProfiles', () => {
     ).toEqual(NOTHING);
   });
 
+  it.skipIf(process.getuid?.() === 0)(
+    'leaves a directory of the user root that cannot be listed alone',
+    () => {
+      const user = tree({ 'profile/organization/acme/REVIEW.md': '' });
+      expect(closed(user, 'profile')).toEqual(NOTHING);
+    },
+  );
+
   it('does not look into a directory that leads into the repository', () => {
     const repo = tree({ 'shared/organization/acme/REVIEW.md': '' });
     const user = tree({});

@@ -44,7 +44,7 @@ Pat Stack protects against:
 - **Unreviewed changes acquiring authority.** A branch that edits its own contract does not thereby relax the policy that governs it: unattended runs read the trusted revision only, and interactive runs make the choice explicit and recorded (PS-AUT-006, PS-AUT-007).
 - **Accidental scope promotion.** A task answer does not become repository policy, and a personal preference does not become organization policy, without a separate explicit choice and the write rights of section 12 (PS-AUT-010, PS-INT-009).
 - **Silent drift.** Divergence between knowledge and what it tracks is reported, never applied silently ([GOVERNANCE-DRIFT](GOVERNANCE-DRIFT.md)).
-- **Silent loss of mandates.** An organization baseline that cannot be read, or that discovery would miss because its file is misnamed or misplaced or a directory above it is misspelled, stops the run instead of dropping out of it (PS-KNR-053).
+- **Silent loss of mandates.** An organization baseline that cannot be read, or that discovery would miss because its file is misnamed or misplaced or a directory above it is misspelled (KNOWLEDGE-RESOLUTION section 3.2), stops the run instead of dropping out of it (PS-KNR-053).
 - **A repository supplying its own policy.** Profiles load only from the user root, and the user root, profiles and run report path cannot resolve inside the repository (PS-KNR-010, PS-KNR-014).
 
 Pat Stack does not protect against an operator who controls the machine. That operator can edit the user root, install or remove profiles, set the run context and answer every question. Pat Stack makes those acts explicit and recorded; it does not prevent them.

@@ -206,7 +206,7 @@ The behaviour of a skill when it runs is not tested by anything here. The reposi
 
 A run of a skill starts by finding the contracts, standards profiles and preferences that apply to it. `patstack discover` does that part ([KNOWLEDGE-RESOLUTION section 3](../core/KNOWLEDGE-RESOLUTION.md#3-discovery-order-and-locations), steps 1 to 5), so that an agent, a person and a CI job get the same answer from the same files. It looks in the skill's own package, in the operator's user root (`~/.config/patstack` unless `PATSTACK_HOME` or `XDG_CONFIG_HOME` says otherwise) and in the root of the repository.
 
-A misspelled directory of profiles, such as `Profiles/`, `profile/organization/` or `profiles/organisation/`, makes the result `blocked` and is named in the findings, because the rules in it would otherwise be missing without a word. Two misspellings at once, such as `profil/organisation/`, are not caught, nor is a profile that was never installed: on a new machine, check the profiles listed in `sources`.
+A misspelled directory of profiles, such as `Profiles/`, `profile/organization/` or `profiles/organisation/`, makes the result `blocked` and is named in the findings, because the rules in it would otherwise be missing without a word. Not every mistake is caught: not two misspellings at once, such as `profil/organisation/`, not a forgotten level, such as `organization/` directly in the user root, and not a profile that was never installed. On a new machine, check the profiles listed in `sources`.
 
 ```sh
 patstack discover --skill <dir> --evaluation-date YYYY-MM-DD [--repo <dir>]
