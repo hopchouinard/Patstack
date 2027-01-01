@@ -509,33 +509,52 @@ describe('patstack discover', () => {
     expect(JSON.stringify(output)).toContain('skill/code-review:patstack.yaml');
   });
 
-  it('exits 2 for wrong usage', () => {
+  it.each<[string, (skill: string, repo: string) => string[], string]>([
+    ['no skill', () => ON, '--skill is required'],
+    ['no date', (skill) => ['--skill', skill], '--evaluation-date is required'],
+    [
+      'an impossible date',
+      (skill) => ['--skill', skill, '--evaluation-date', '2026-02-30'],
+      'is not a date',
+    ],
+    ['a loose argument', (skill) => ['--skill', skill, ...ON, 'extra'], '"extra"'],
+    ['an unknown option', (skill) => ['--skill', skill, ...ON, '--kind', 'contract'], '--kind'],
+    [
+      'an option given twice',
+      (skill) => ['--skill', skill, '--skill', skill, ...ON],
+      '--skill is given more than once',
+    ],
+    ['an empty skill', () => ['--skill', '', ...ON], 'is not a directory'],
+    [
+      'an empty repository',
+      (skill) => ['--skill', skill, '--repo', '', ...ON],
+      'is not a directory',
+    ],
+    ['an absent skill', (skill) => ['--skill', join(skill, 'missing'), ...ON], 'missing'],
+    ['a file as skill', (skill) => ['--skill', join(skill, 'SKILL.md'), ...ON], 'SKILL.md'],
+    [
+      'an absent repository',
+      (skill, repo) => ['--skill', skill, '--repo', join(repo, 'missing'), ...ON],
+      'missing',
+    ],
+    [
+      'a file as repository',
+      (skill, repo) => ['--skill', skill, '--repo', join(repo, 'file'), ...ON],
+      'file',
+    ],
+  ])('exits 2 for wrong usage: %s', (_, args, message) => {
     const made = world();
-    const { skill, repo } = made;
-    write(repo, { file: 'x' });
-    const cases: [string[], string][] = [
-      [ON, '--skill is required'],
-      [['--skill', skill], '--evaluation-date is required'],
-      [['--skill', skill, '--evaluation-date', '2026-02-30'], 'is not a date'],
-      [['--skill', skill, ...ON, 'extra'], '"extra"'],
-      [['--skill', skill, ...ON, '--kind', 'contract'], '--kind'],
-      [['--skill', skill, '--skill', skill, ...ON], '--skill is given more than once'],
-      [['--skill', '', ...ON], 'is not a directory'],
-      [['--skill', skill, '--repo', '', ...ON], 'is not a directory'],
-      [['--skill', join(skill, 'missing'), ...ON], 'missing'],
-      [['--skill', join(skill, 'SKILL.md'), ...ON], 'SKILL.md'],
-      [['--skill', skill, '--repo', join(repo, 'missing'), ...ON], 'missing'],
-      [['--skill', skill, '--repo', join(repo, 'file'), ...ON], 'file'],
-    ];
-    for (const [args, message] of cases) {
-      const { status, output } = discover(made, args);
-      expect(status).toBe(2);
-      expect(output).toEqual({
-        tool: 'patstack discover',
-        error: { code: 'usage', message: expect.stringContaining(message) as string },
-      });
-    }
-    const { output } = discover(made, ON);
+    write(made.repo, { file: 'x' });
+    const { status, output } = discover(made, args(made.skill, made.repo));
+    expect(status).toBe(2);
+    expect(output).toEqual({
+      tool: 'patstack discover',
+      error: { code: 'usage', message: expect.stringContaining(message) as string },
+    });
+  });
+
+  it('shows the usage with a usage error', () => {
+    const { output } = discover(world(), ON);
     expect(output.error?.message).toContain('usage: patstack discover --skill <dir>');
   });
 
