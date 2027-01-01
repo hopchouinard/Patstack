@@ -677,17 +677,17 @@ Notes on the matrix:
 
 ## 11. What this phase does not ship, and its consequence
 
-The specification-only phase (ADR-0003, approved) is over, and the shared runtime of INTENT Phase 2 has begun. `tools/` holds its first part, a validator for skill manifests, contracts, baselines, decision records and run reports. Still missing:
+The specification-only phase (ADR-0003, approved) is over, and the shared runtime of INTENT Phase 2 has begun. `tools/` holds its first parts: a validator for skill manifests, contracts, baselines, decision records and run reports, and discovery, which finds and validates what governs a run. Still missing:
 
 - in the validator: the checks of a skill package as a whole (CHK-001, CHK-003, CHK-007, CHK-008, CHK-010, CHK-012 and CHK-015); and CHK-029, CHK-031 and CHK-033;
 - the rest of the checks it implements only in part, which [its README](../tools/README.md#what-is-not-checked) lists;
 - a committed implementation of the self-checks CHK-060, CHK-061, CHK-062, CHK-064, CHK-065 and CHK-066 of section 12. The tests in `tools/` perform CHK-063, and part of CHK-064: they validate every ADR's front matter as a decision record and the supersessions among the ADRs, but do not check every field rule of PS-GEN-012, the required body headings or the index;
-- discovery, the resolver, the drift detector and the packager;
+- the resolver, the drift detector and the packager;
 - a behavioural harness implementing sections 4 to 9;
 - the machine schema of `scenarios.yaml`, which ships with the harness (ADR-0018);
 - executable scenario fixtures, which move to `conformance/` in a later phase (ADR-0004).
 
-Since `tools/` exists, CHK-067 applies. For the validator, `tools/test/cli.test.ts` performs it: it asserts that the command answers in JSON, exits `0`, `1` or `2`, and requires the evaluation date.
+Since `tools/` exists, CHK-067 applies. `tools/test/cli.test.ts` performs it for both commands, `patstack validate` and `patstack discover`: it asserts that each answers in JSON, exits `0`, `1` or `2`, and requires the evaluation date.
 
 The tools are written in TypeScript on Node LTS, and work on the reference skills of INTENT Phase 3 waits for the resolver as well as the rest of the validator (ADR-0005, approved).
 

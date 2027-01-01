@@ -127,7 +127,7 @@ export function checkStages(report: Mapping): Violation[] {
 }
 
 /** The contract type of the skill's primary contract, or `null` when it declares none. */
-function primaryType(manifest: Mapping): string | null {
+export function primaryType(manifest: Mapping): string | null {
   const primary = entries(manifest['contracts'], '/contracts').find(
     (c) => c.value['role'] === 'primary',
   );

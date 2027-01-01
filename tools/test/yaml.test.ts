@@ -56,6 +56,19 @@ describe('readYaml', () => {
     expect(readYaml('a: &x {b: *x}').data).toBeNull();
   });
 
+  // Within the normal timeout of a test.
+  it('is not stalled by collections nested as keys', () => {
+    for (const nested of ['? '.repeat(1000), `${'{'.repeat(1000)}${'}'.repeat(1000)}`]) {
+      const { data, violations } = readYaml(`patstack: contract/0.1\nx-a:\n  ${nested}`);
+      expect(violations.map((v) => v.assertion)).toContain('yaml-key');
+      expect(data).toMatchObject({ patstack: 'contract/0.1' });
+    }
+  });
+
+  it('names a key that is a collection by its text', () => {
+    expect(readYaml('? [a, b]\n: 1').data).toEqual({ '[a, b]': 1 });
+  });
+
   it('reports file lines', () => {
     expect(readYaml('a: 1\nb: &x 2', 10).violations[0]?.line).toBe(11);
     expect(readYaml('a: 1\na: 2', 10).violations[0]?.line).toBe(11);

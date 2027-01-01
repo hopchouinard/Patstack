@@ -6,14 +6,14 @@ Slice 1 of the INTENT Phase 2 shared runtime. It adds `patstack validate`, a com
 
 Core 0.1 defines its checks precisely, but nothing runs them: 109 fixtures are verified by throwaway scripts and by hand. The validator comes first because everything else in Phase 2 consumes validated documents, and because it mostly encodes decisions that are already approved.
 
-| Slice | Delivers | Depends on |
-|---|---|---|
-| **1 (this design)** | Validation of single documents | Nothing |
-| 2 | Run report checks, CHK-040 to CHK-053 | 1 |
-| 3 | Discovery and validation of installed sources, including the organization baseline block (PS-KNR-053) | 1 |
-| 4 | Resolver | 3, and decisions on ADR-0010, 0011, 0012 and 0024 |
+| Slice | Delivers | Depends on | State |
+|---|---|---|---|
+| **1 (this design)** | Validation of single documents | Nothing | Exists |
+| 2 | [Run report checks](2026-12-28-run-report-checks-design.md), CHK-040 to CHK-053 | 1 | Exists |
+| 3 | [Discovery](2026-12-31-discovery-design.md) and validation of installed sources, including the organization baseline block (PS-KNR-053): `patstack discover` | 1 | Exists |
+| 4 | Resolver | 3, and decisions on ADR-0010, 0011, 0012 and 0024 | Does not exist |
 
-Checks that need a whole skill package (CHK-001, 003, 007, 008, 010, 012, 015) are not in any slice yet. No package exists to run them on; they fit naturally beside slice 3.
+Checks that need a whole skill package (CHK-001, 003, 007, 008, 010, 012, 015) are not in any slice yet. No package exists to run them on, and slice 3 left them out.
 
 ## What slice 1 checks
 

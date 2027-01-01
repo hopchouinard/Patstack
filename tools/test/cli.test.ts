@@ -1,9 +1,22 @@
 import { spawn as spawnProcess, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixturesDir } from './expectations.ts';
-import { baseline, contract, tree } from './tree.ts';
+import { baseline, contract, link, tree, write } from './tree.ts';
+import { DATE as WORLD_DATE, world, type World } from './world.ts';
 
 const toolsDir = resolve(import.meta.dirname, '..');
 const repoDir = resolve(toolsDir, '..');
@@ -419,5 +432,173 @@ describe('patstack validate, for a run report', () => {
     const { status, output } = validate(unnamed, '--manifest', MANIFEST, ...DATE);
     expect(status).toBe(1);
     expect(failing(output)).toEqual(['CHK-053']);
+  });
+});
+
+describe('patstack discover', () => {
+  interface Discovered extends Output {
+    stage: { status: string };
+    mode: string;
+  }
+  const ON = ['--evaluation-date', WORLD_DATE];
+
+  function start(command: string, args: string[], env: NodeJS.ProcessEnv, cwd: string) {
+    const { status, stdout, stderr } = spawnSync(command, args, { cwd, env, encoding: 'utf8' });
+    expect(stderr).toBe('');
+    return { status, stdout, output: JSON.parse(stdout) as Discovered };
+  }
+  /** Runs the command in the repository of a world, as an agent does. */
+  const discover = ({ repo, env }: World, args: string[], extra: NodeJS.ProcessEnv = {}) =>
+    start(process.execPath, [cli, 'discover', ...args], { ...env, ...extra }, repo);
+
+  /** The path, size and time of everything under the directories. */
+  const snapshot = (...roots: string[]): string[] =>
+    roots.flatMap((root) =>
+      ['', ...readdirSync(root, { recursive: true, encoding: 'utf8' })].map((path) => {
+        const { size, mtimeMs } = lstatSync(join(root, path));
+        return [root, path, size, mtimeMs].join(' ');
+      }),
+    );
+
+  it('answers in JSON, and exits 0 for a run that can go on', () => {
+    const made = world({ repo: {} });
+    const { status, stdout, output } = discover(made, ['--skill', made.skill, ...ON]);
+    expect(status).toBe(0);
+    expect(Object.keys(output).slice(0, 3)).toEqual(['tool', 'core', 'evaluation_date']);
+    expect(output).toEqual({
+      tool: 'patstack discover',
+      core: '0.1',
+      evaluation_date: WORLD_DATE,
+      ...made.run(),
+    });
+    expect(stdout).toBe(`${JSON.stringify(output, null, 2)}\n`);
+  });
+
+  it('exits 1 for a run that is blocked or failed', () => {
+    const made = world({ user: { 'profiles/organization/acme/REVIEW.md': 'x' } });
+    const args = ['--skill', made.skill, ...ON];
+    const blocked = discover(made, args);
+    expect(blocked.status).toBe(1);
+    expect(blocked.output.stage.status).toBe('blocked');
+
+    const failed = discover(made, args, { PATSTACK_INTERACTIVE: 'maybe' });
+    expect(failed.status).toBe(1);
+    expect(failed.output.stage.status).toBe('failed');
+  });
+
+  it('takes --repo, relative paths, and options before the command', () => {
+    const made = world({ repo: { 'sub/file': 'x' } });
+    const at = (cwd: string, args: string[]) => start(process.execPath, args, made.env, cwd);
+    const expected = discover(made, ['--skill', made.skill, ...ON]).stdout;
+    const parent = join(made.skill, '..');
+    const args = ['--skill', 'code-review', '--repo', join(made.repo, 'sub'), ...ON];
+    expect(at(parent, [cli, 'discover', ...args]).stdout).toBe(expected);
+    expect(at(parent, [cli, ...args, 'discover']).stdout).toBe(expected);
+    // The system follows the link before it goes up.
+    const elsewhere = tree();
+    link(join(made.repo, 'sub'), elsewhere, 'link');
+    const up = [cli, 'discover', '--skill', made.skill, '--repo', 'link/..', ...ON];
+    expect(at(elsewhere, up).stdout).toBe(expected);
+    write(elsewhere, { 'patstack.yaml': 'a decoy', 'SKILL.md': 'a decoy' });
+    link(join(made.skill, 'references'), elsewhere, 'in-skill');
+    const upSkill = [cli, 'discover', '--skill', 'in-skill/..', '--repo', made.repo, ...ON];
+    expect(at(elsewhere, upSkill).stdout).toBe(expected);
+    // The id of a skill without a manifest is the name of its directory.
+    rmSync(join(made.skill, 'patstack.yaml'));
+    const { output } = at(made.skill, [cli, 'discover', '--skill', '.', ...ON]);
+    expect(JSON.stringify(output)).toContain('skill/code-review:patstack.yaml');
+  });
+
+  it('exits 2 for wrong usage', () => {
+    const made = world();
+    const { skill, repo } = made;
+    write(repo, { file: 'x' });
+    const cases: [string[], string][] = [
+      [ON, '--skill is required'],
+      [['--skill', skill], '--evaluation-date is required'],
+      [['--skill', skill, '--evaluation-date', '2026-02-30'], 'is not a date'],
+      [['--skill', skill, ...ON, 'extra'], '"extra"'],
+      [['--skill', skill, ...ON, '--kind', 'contract'], '--kind'],
+      [['--skill', skill, '--skill', skill, ...ON], '--skill is given more than once'],
+      [['--skill', '', ...ON], 'is not a directory'],
+      [['--skill', skill, '--repo', '', ...ON], 'is not a directory'],
+      [['--skill', join(skill, 'missing'), ...ON], 'missing'],
+      [['--skill', join(skill, 'SKILL.md'), ...ON], 'SKILL.md'],
+      [['--skill', skill, '--repo', join(repo, 'missing'), ...ON], 'missing'],
+      [['--skill', skill, '--repo', join(repo, 'file'), ...ON], 'file'],
+    ];
+    for (const [args, message] of cases) {
+      const { status, output } = discover(made, args);
+      expect(status).toBe(2);
+      expect(output).toEqual({
+        tool: 'patstack discover',
+        error: { code: 'usage', message: expect.stringContaining(message) as string },
+      });
+    }
+    const { output } = discover(made, ON);
+    expect(output.error?.message).toContain('usage: patstack discover --skill <dir>');
+  });
+
+  it('refuses to judge a repository that holds its own code', () => {
+    const made = world();
+    // Before anything of the run is read: this one would fail.
+    const extra = { PATSTACK_INTERACTIVE: 'maybe' };
+    for (const repo of [repoDir, toolsDir]) {
+      const args = ['--skill', made.skill, '--repo', repo, ...ON];
+      const { status, output } = discover(made, args, extra);
+      expect(status).toBe(2);
+      expect(output.tool).toBe('patstack discover');
+      expect(output.error?.code).toBe('tool-in-repository');
+    }
+  });
+
+  it('starts from the launcher of the README, whatever "node" is first on PATH', () => {
+    const made = world({ repo: {}, user: {} });
+    const planted = tree();
+    const trace = join(planted, 'trace');
+    const bin = join(made.user, 'bin');
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(planted, 'node'), `#!/bin/sh\necho ran >> '${trace}'\n`);
+    // The block of the README that writes the launcher, for the user root and the code of this test.
+    const readme = readFileSync(join(toolsDir, 'README.md'), 'utf8').replace(/^ {3}/gm, '');
+    const block = /^cat > "\$root\/bin\/patstack"[^]*?(?=^```)/m.exec(readme)?.[0] ?? '';
+    const lib = join(made.user, 'lib');
+    mkdirSync(lib);
+    symlinkSync(repoDir, join(lib, 'patstack'));
+    spawnSync('/bin/sh', ['-c', block], {
+      env: { root: made.user, PATH: [dirname(process.execPath), '/bin'].join(delimiter) },
+    });
+    chmodSync(join(planted, 'node'), 0o755);
+
+    const env = { ...made.env, PATH: [planted, made.env['PATH']].join(delimiter) };
+    const args = ['discover', '--skill', made.skill, ...ON];
+    const { status, output } = start(join(bin, 'patstack'), args, env, made.repo);
+    expect(status).toBe(0);
+    expect(output.stage.status).toBe('completed');
+    expect(existsSync(trace)).toBe(false);
+    // The trap works.
+    spawnSync('node', [], { env });
+    expect(existsSync(trace)).toBe(true);
+  });
+
+  it('writes nothing', () => {
+    const made = world({
+      user: { 'REVIEW.md': contract(), 'profiles/organization/acme/REVIEW.md': baseline('acme') },
+      repo: { 'REVIEW.md': contract() },
+      working: { 'REVIEW.md': contract('- [REV-001] MUST: x') },
+    });
+    const roots = [made.skill, made.user, made.repo];
+    const before = snapshot(...roots);
+    expect(discover(made, ['--skill', made.skill, ...ON]).status).toBe(0);
+    expect(snapshot(...roots)).toEqual(before);
+  });
+
+  it('is named in an error of a tool that cannot load', () => {
+    const dir = tree();
+    cpSync(join(toolsDir, 'src'), join(dir, 'tools/src'), { recursive: true });
+    const script = join(dir, 'tools/src/cli.ts');
+    const { status, output } = spawn(['discover', ...ON], dir, script);
+    expect(status).toBe(2);
+    expect(output).toMatchObject({ tool: 'patstack discover', error: { code: 'internal' } });
   });
 });

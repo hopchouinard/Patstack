@@ -1,12 +1,12 @@
 // The installed organization baselines: what a repository must not copy (PS-CNT-009).
 
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { join, parse } from 'node:path';
+import { join } from 'node:path';
 import { checkDocument, isEffective, readDocument, readRecord } from './checks/document.ts';
 import { ToolError } from './errors.ts';
 import { isMarkdown } from './grammar.ts';
 import { keepOutside, location, type ResolvedRoots } from './location.ts';
-import { RESERVED_CONTRACT_TYPES } from './schemas.ts';
+import { documentNames, scanProfiles } from './profiles.ts';
 
 export interface Baselines {
   mustItems: ReadonlySet<string>; // item references, such as org/acme-eng:REVIEW.md#SEC-001
@@ -15,21 +15,23 @@ export interface Baselines {
 
 const isMust = (keyword: string): boolean => keyword === 'MUST' || keyword === 'MUST NOT';
 
-function isBaselineName(name: string): boolean {
-  return isMarkdown(name) && !RESERVED_CONTRACT_TYPES.has(parse(name).name.toLowerCase());
-}
+const PROBLEMS = {
+  misplaced: 'is outside every profile',
+  'not-a-profile-id': 'is no profile id',
+};
 
-/** The `user:` tokens of the files outside every profile (KNOWLEDGE-RESOLUTION 3.2 rule 6). */
-function misplacedBaselines(user: string | null): string[] {
+/** What keeps a baseline from being seen at all. A team profile carries no mandate. */
+function unseen({ user, repo }: ResolvedRoots): string[] {
   if (user === null) return [];
-  const level = join(user, 'profiles', 'organization');
-  if (!statSync(level, { throwIfNoEntry: false })?.isDirectory()) return [];
-  // Resolving the roots has refused dead links and links into the repository here.
-  return readdirSync(level)
-    .filter((name) => !name.startsWith('.') && isBaselineName(name))
-    .filter((name) => !statSync(join(level, name)).isDirectory())
-    .sort()
-    .map((name) => location('user', null, `profiles/organization/${name}`).token);
+  return scanProfiles(user, repo).problems.flatMap(({ scope, reason, token }) => {
+    if (scope === 'team') return [];
+    if (reason === 'unlistable') throw new ToolError('usage', `${token} cannot be listed`);
+    // A misnamed file is read below, to name what it fails; resolving the roots refused dead links.
+    if (reason === 'misnamed' || reason === 'dead-link') return [];
+    // A directory with the name of a Markdown file is left unsaid here.
+    if (reason === 'not-a-profile-id' && isMarkdown(token)) return [];
+    return [`${token} ${PROBLEMS[reason]}`];
+  });
 }
 
 /**
@@ -37,18 +39,15 @@ function misplacedBaselines(user: string | null): string[] {
  * read. Any that fails a check or is misplaced is an `invalid-baseline` error, which names all of
  * them (PS-KNR-053).
  */
-export function loadBaselines(
-  { repo, user, profiles }: ResolvedRoots,
-  evaluationDate: string,
-): Baselines | null {
+export function loadBaselines(roots: ResolvedRoots, evaluationDate: string): Baselines | null {
+  const { repo, profiles } = roots;
   const mustItems = new Set<string>();
   const mustRules = new Set<string>();
-  const invalid = misplacedBaselines(user).map((token) => `${token} is outside every profile`);
+  const invalid = unseen(roots);
   let read = 0;
 
   for (const { id, path: dir } of profiles.filter((p) => p.scope === 'organization')) {
-    const names = readdirSync(dir).filter((name) => !name.startsWith('.'));
-    for (const name of names.filter(isBaselineName).sort()) {
+    for (const name of documentNames(dir, readdirSync(dir), repo).sort()) {
       // Built from where it is installed, wherever a link leads.
       const place = location('organization', id, name);
       const unreadable = `${place.token} cannot be read`;
@@ -60,7 +59,7 @@ export function loadBaselines(
         continue;
       }
       // A repository must not supply the rules it is checked against (PS-KNR-014).
-      keepOutside(repo, real, join(dir, name), place.token);
+      keepOutside(repo, join(dir, name), place.token);
       let bytes: Uint8Array;
       try {
         if (statSync(real).isDirectory()) continue;

@@ -162,7 +162,7 @@ Consequences:
 - The choice is all or nothing for the run. Admitting some differences and not others would require classifying edits as strengthening or relaxing, which rule text does not allow mechanically.
 - With no trusted revision, every repository Pat Stack document is provisional: `use-trusted` leaves the run without repository policy, and `use-working-tree` admits all of it. That is why `use-working-tree` is then recommended: refusing the operator's own approved contract is not the cautious choice when nothing reviewed exists to fall back on.
 - A repository without a remote has `HEAD` as its trusted revision (PS-KNR-011), so a local or never-pushed repository is not asked this question on every run: only its uncommitted edits to Pat Stack documents are provisional. Its last commit is the operator's own, and the operator controls the machine anyway (section 2).
-- An unattended run against a repository with a remote but no known default branch, such as a shallow single-branch checkout in continuous integration, cannot tell reviewed policy from the change under review. Rather than silently demote every repository document to observation and bootstrap, it stops: `no-trusted-revision` names `PATSTACK_BASE_REF`, which the pipeline sets to the branch the change targets.
+- An unattended run against a repository with a remote but no known default branch, such as a shallow single-branch checkout in continuous integration, cannot tell reviewed policy from the change under review. Rather than silently demote every repository document to observation and bootstrap, it stops: `no-trusted-revision` names `PATSTACK_BASE_REF`, which the pipeline sets to the full ref name of the branch the change targets, such as `refs/remotes/origin/main`.
 - The answer never changes the trust of a document for any other run, and it is never persisted.
 - Items this run's `persist` wrote are never provisional within the run (PS-KNR-015), so the question is never asked about the run's own writes.
 - An exception is valid only at the trusted revision (PS-AUT-008), so `use-working-tree` never activates a waiver.
@@ -265,7 +265,7 @@ The finding codes below are owned here. Their severities are fixed and enforced 
 | `provisional-unconfirmed` | Provisional content in a non-interactive run, reported once (PS-AUT-007). | `warning` |
 | `no-trusted-revision` | A non-interactive run in a repository that has a remote but no determinable trusted revision; `discover` is then `blocked`, and the evidence names `PATSTACK_BASE_REF` (PS-AUT-007). | `blocking` |
 | `effects-exceeded` | An effect of `execute` beyond the manifest's `effects` without an approved escalation (PS-EXE-006). | `blocking` |
-| `context-in-repository` | The user root, a profile directory or the run report path resolves inside the repository; `discover` is then `blocked` (PS-KNR-014). | `blocking` |
+| `context-in-repository` | The user root, a profile directory, a user contract or baseline file that discovery reads, or the run report path leads into the repository, or through a link inside it; `discover` is then `blocked` (PS-KNR-014). | `blocking` |
 | `organization-baseline-invalid` | An installed organization baseline that cannot be read or fails validation, a misnamed Markdown file in an organization profile, a misplaced one directly in `profiles/organization/`, an organization profile directory whose name is not a profile id, or a directory that may hold such a baseline and cannot be listed; `discover` is then `blocked` (PS-KNR-053). | `blocking` |
 
 ### 15.2 Conflict findings

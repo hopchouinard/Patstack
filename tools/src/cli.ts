@@ -8,9 +8,11 @@ try {
   outcome = main(process.argv.slice(2));
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
+  // The same as in `main`, unless a value given to an option before the command is its name.
+  const command = process.argv.slice(2).find((arg) => /^(validate|discover)$/.test(arg));
   outcome = {
     exitCode: 2,
-    output: { tool: 'patstack validate', error: { code: 'internal', message } },
+    output: { tool: `patstack ${command ?? 'validate'}`, error: { code: 'internal', message } },
   };
 }
 // Not `process.exit`, which would cut piped output off.

@@ -60,7 +60,7 @@ The run context is the set of externally supplied inputs of a run. It is part of
 | `PATSTACK_HOME` | `$XDG_CONFIG_HOME/patstack`, else `~/.config/patstack` (Windows: `%APPDATA%\patstack`) | Absolute path; a directory or absent (absent means no user contracts and no profiles); outside the repository root after symlink resolution. |
 | `PATSTACK_INTERACTIVE` | `1` | `0` or `1`. |
 | `PATSTACK_EVALUATION_DATE` | The current UTC calendar date, read once by a core read | `date` pattern and a real calendar date; interpreted as a UTC date. |
-| `PATSTACK_BASE_REF` | Unset: the default-branch rule of PS-KNR-011 | A revision that `rev-parse` resolves. |
+| `PATSTACK_BASE_REF` | Unset: the default-branch rule of PS-KNR-011 | `HEAD`, a full object id (40 or 64 hexadecimal digits) or a full ref name that starts with `refs/`, with no suffix, that `rev-parse` resolves. |
 | `PATSTACK_RUN_REPORT` | Unset: the report is assembled but not written | Absolute file path whose directory exists; outside the repository root after symlink resolution. |
 | `PATSTACK_OPERATOR` | Unset: version-control `user.name`, else the name the operator states (PS-RPT-008) | Non-empty single line. |
 | `PATSTACK_ASSUME_RECOMMENDED` | `0` | `0` or `1`; meaningful only when `PATSTACK_INTERACTIVE=0` (PS-INT-011, PS-BST-009). |
@@ -160,6 +160,7 @@ A repository is the content under review. If it could supply the user root, a pr
 3. The user root and the run report path are checked in step 1. `PATSTACK_RUN_REPORT` is resolved with its file name, so a report file that is itself a symbolic link into the repository is caught; when no file exists yet, rule 1 applies.
 4. Each profile directory is checked when step 4 lists it, so a symbolic link inside the user root that points into the repository is caught.
 5. Every symbolic link followed while resolving one of these paths also lies outside the repository root. A link lies where its own directory resolves to, whatever it points at. Otherwise a chain from the user root through a link inside the repository to a directory outside it would pass, although the repository chooses where it ends.
+6. A user contract or a baseline file that discovery reads and that is a symbolic link into the repository, or through a link inside it, is held to the same rule as a profile directory: it is not read, and `discover` is `blocked` with the same finding.
 
 **PS-KNR-014** [trace] The user root, every profile directory and the run report path, after symlink resolution, and every symbolic link followed in resolving them, MUST lie outside the repository root; otherwise `discover` is `blocked` with an `authority` finding coded `context-in-repository`. (proposed: ADR-0023)
 
@@ -194,11 +195,13 @@ AUTHORITY owns what the trusted revision means and which content is admitted (PS
 
 1. Without version control, the working tree is the trusted revision, and there are no differences. A `PATSTACK_BASE_REF` set in a run without version control cannot be resolved by `rev-parse`, so it fails run-context validation (section 1.2).
 2. With version control and `PATSTACK_BASE_REF` set, the trusted revision is the commit `rev-parse` resolves it to. A value that does not resolve has already failed run-context validation (section 1.2).
-3. Otherwise, when the repository has a remote-tracking branch (`rev-parse --remotes` lists at least one), the trusted revision is the commit that `rev-parse` resolves `refs/remotes/origin/HEAD` to.
+3. Otherwise, when the repository has a remote-tracking branch (`rev-parse --remotes` lists at least one), the trusted revision is the commit that `rev-parse` resolves `refs/remotes/origin/HEAD` to, provided that it is a symbolic ref, that is, `rev-parse --symbolic-full-name` names another ref for it. One that is not symbolic can come from a pushed branch called `HEAD` and says nothing about the default branch: it counts as a revision that does not resolve, here (rule 5) and as the value of `PATSTACK_BASE_REF` (rule 2).
 4. Otherwise, with no remote-tracking branch, the trusted revision is the commit `HEAD` resolves to. A local repository, or one created with `init` and never pushed, has no other reviewed state: its last commit is the operator's own, and the threat model gives a fresh clone's author the same control of its default branch ([AUTHORITY](AUTHORITY.md) section 2).
-5. When the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, as in a shallow single-branch checkout, or a repository with no commit), there is no trusted revision. Every repository Pat Stack document is then provisional, and its differences are computed against an empty repository. With a remote, a non-interactive run then stops in `discover` and names `PATSTACK_BASE_REF` as the remedy (PS-AUT-007).
+5. When the applicable revision does not resolve (a remote whose `origin/HEAD` is unknown, as in a shallow single-branch checkout, or is not symbolic, or a repository with no commit), there is no trusted revision. Every repository Pat Stack document is then provisional, and its differences are computed against an empty repository. With a remote, a non-interactive run then stops in `discover` and names `PATSTACK_BASE_REF` as the remedy (PS-AUT-007).
 
 6. Version control is absent only when neither the working directory nor any directory above it holds version-control metadata (for Git, a `.git` entry). When there is some and a version-control read fails, for example because the tool is missing, refuses the directory because of its owner, or cannot read an object, the state of the repository is unknown. That is neither the absence of version control (rule 1) nor a revision that does not resolve (rule 5), so nothing in the repository is trusted, and nothing is offered as provisional: a tool error stopped the stage's own work, and `discover` is `failed` (PS-SKL-012). No finding code applies; the agent says which read failed. An answer is not a failure: that a revision does not resolve, that a revision holds no such file, or that `user.name` is not set.
+7. A ref under `refs/` whose exact name `rev-parse --symbolic --all` does not list does not resolve, whatever `rev-parse` answers for it: Git would take a tag or a branch that somebody pushed under that name.
+8. A ref can have a look-alike: another ref that a file system could take for it, so that `rev-parse` reads the commit of the wrong one. When the trusted revision comes from a ref, by rule 2 or 3, and `rev-parse --symbolic --all` lists another ref whose name differs from that of the ref, or of the ref it points to, only by letter case, accent composition or invisible characters, that is a failed read (rule 6): `discover` is `failed`, and nothing is offered as provisional. The list is read with `core.precomposeunicode` off, because Git on macOS otherwise shows names that differ in accent composition as one. `HEAD` and a full object id have no look-alike.
 
 Discovery never fetches, so "as known locally" means the state of the local clone when the run starts.
 
@@ -224,7 +227,9 @@ A difference is a triple of path token, element and change. The comparison is ma
 
 A document added or removed as a whole is listed as one `document` difference, whatever it holds: after a first bootstrap, the whole new contract is one line, not one line per item. When both versions are valid, every other difference is listed at the finest element that contains it. When either version is invalid, the document is listed as one `document` difference, because its items cannot be extracted reliably.
 
-Rendered, each difference is one line: `<path token>: added (<n> items)`, `<path token>: removed (<n> items)` or `<path token>: changed` for a document; `<path token>: front matter <key> <change>`; `<path token>: <item-id> <change>`; and `<path token>: section text changed: <heading>`. A rendering shows at most 20 lines, then `and <n> more differences` when more exist; the `provisional-unconfirmed` finding lists all of them in its evidence.
+Section text includes where it stands among the items present in both versions, so a rule or a sentence that moves across the other is a difference of that section; reordering items that stand together is not.
+
+Rendered, each difference is one line: `<path token>: added (<n> items)`, `<path token>: removed (<n> items)` or `<path token>: changed` for a document; `<path token>: front matter <key> <change>`; `<path token>: <item-id> <change>`; and `<path token>: section text changed: <heading>`. A rendering shows at most 20 lines, then `and <n> more differences` when more exist; the `provisional-unconfirmed` finding lists all of them in its evidence. In a rendered line, a character of a name that is a control, format or line-separator character, that shows as blank or not at all, or that is for private use or unassigned, ordinary spaces excepted, is written as a visible escape, `\u{...}` with its code point in lower-case hexadecimal, and a backslash as `\\`, so that a name cannot forge or hide a line.
 
 Differences are ordered by path token in code-point order; within a document, the `document` entry first, then front matter keys in code-point order, then rules and records by item id in code-point order, then sections by heading text in code-point order.
 
@@ -309,6 +314,8 @@ For each declared contract type, the effective baselines are:
 Installed profiles replace the reference standard; they do not outrank it. A reference standard and an organization baseline of the same type are therefore never effective together. Several organization or team profiles can each provide an effective baseline of the same type; all apply, and their contradictions are handled by PS-AUT-004.
 
 **PS-KNR-012** [trace] When any organization or team profile provides a baseline for a contract type, the skill's reference standard for that type MUST NOT be loaded.
+
+A declared reference standard that is misnamed, or that would be loaded and is missing or leads out of the package, is reported as `invalid-source/schema-invalid`, is not read and not listed in `sources`, and the run continues.
 
 An organization baseline of a contract type the manifest does not declare is loaded (PS-KNR-001) and constrains the run without entering topic resolution. This is how a mandate such as "never log secrets" in an organization `SECURITY.md` reaches a skill that declares only `review`.
 
