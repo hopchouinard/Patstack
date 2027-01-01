@@ -330,6 +330,7 @@ describe('a repository', () => {
       'rev-parse --remotes',
       'config user.name',
       'rev-parse --verify --quiet --end-of-options HEAD^{commit}',
+      '-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name HEAD',
       `${show} ${commit}:`,
       `${show} ${commit}:REVIEW.md`,
       'rev-parse --symbolic --all',
@@ -342,6 +343,17 @@ describe('a repository', () => {
           `${common} ${call} [GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 ]`,
       ),
     );
+  });
+
+  it.each([
+    ['all of a file of the most that is read', 0, 0],
+    ['one byte more of a larger one', 1, 1],
+    ['no more than that of a far larger one', 4 * 1024 ** 2, 1],
+  ])('reads %s', (_, over, more) => {
+    const most = 128 * 1024;
+    const root = repository({ 'REVIEW.md': 'x'.repeat(most + over) });
+
+    expect(open(root).rootFile(head(root), 'REVIEW.md')?.length).toBe(most + more);
   });
 
   it('ignores inherited GIT_ variables', () => {
@@ -557,6 +569,29 @@ describe('trustedRevision', () => {
     const root = repository();
 
     expect(trustedRevision(open(root), null)).toEqual({ basis: 'head', commit: head(root) });
+  });
+
+  it.each([
+    'refs/HEAD',
+    'refs/tags/HEAD',
+    'refs/heads/HEAD',
+    'refs/remotes/HEAD',
+    'refs/remotes/HEAD/HEAD',
+  ])('does not take %s for HEAD on a branch without a commit', (ref) => {
+    const root = repository();
+    git(root, 'update-ref', ref, 'HEAD');
+    git(root, 'checkout', '--quiet', '--orphan', 'fresh');
+
+    expect(git(root, 'rev-parse', 'HEAD').trim()).not.toBe('');
+    expect(open(root).resolve('HEAD')).toBeNull();
+  });
+
+  it('takes a detached HEAD beside a tag of its name', () => {
+    const { root, local } = cloned();
+    git(root, 'update-ref', 'refs/tags/HEAD', 'HEAD~1');
+    git(root, 'checkout', '--quiet', '--detach');
+
+    expect(open(root).resolve('HEAD')).toBe(local);
   });
 
   it('has none without a commit', () => {

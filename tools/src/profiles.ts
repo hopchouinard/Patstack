@@ -71,6 +71,9 @@ export function list(dir: string): Listing | null {
 
 const LEVELS = ['organization', 'team'] as const;
 
+// Where the tool itself is installed: what they hold is its own.
+const INSTALLATION = ['bin', 'lib'];
+
 const isLevelName = (name: string): boolean =>
   (LEVELS as readonly string[]).includes(name.toLowerCase());
 
@@ -199,6 +202,7 @@ export function surveyProfiles(
     if (name.toLowerCase() === 'profiles') return name !== 'profiles' || examine(path) === 'file';
     if (examine(path) !== 'directory') return false;
     if (isLevelName(name)) return true; // the level `profiles/` was forgotten
+    if (INSTALLATION.includes(name)) return false;
     try {
       // What leads into the repository is not looked into (PS-KNR-014).
       if (repo !== null && leadsInside(repo, path)) return false;

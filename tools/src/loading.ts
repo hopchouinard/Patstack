@@ -1,6 +1,7 @@
 // Loads one document of a run and finds the first step of the validation order that it fails
 // (core/KNOWLEDGE-RESOLUTION.md section 7.1).
 
+import { closeSync, openSync, readSync } from 'node:fs';
 import { isMapping, type Mapping } from './checks/data.ts';
 import { checkDocument, readDocument } from './checks/document.ts';
 import { checkManifest } from './checks/manifest.ts';
@@ -159,6 +160,23 @@ function read(
 
 // The YAML library takes quadratic time over some texts, which at this size is seconds.
 const MAX_BYTES = 128 * 1024;
+/** As much of a larger document as `loadDocument` needs to refuse it. */
+export const ENOUGH_BYTES = MAX_BYTES + 1;
+
+/** The contents of a file, of a larger one the first `ENOUGH_BYTES`. */
+export function readLimited(path: string): Uint8Array {
+  const buffer = Buffer.alloc(ENOUGH_BYTES);
+  const file = openSync(path, 'r');
+  try {
+    let length = 0;
+    for (let count = -1; count !== 0; length += count) {
+      count = readSync(file, buffer, length, buffer.length - length, null);
+    }
+    return buffer.subarray(0, length);
+  } finally {
+    closeSync(file);
+  }
+}
 
 export function loadDocument(
   bytes: Uint8Array | null, // null: it exists and cannot be read

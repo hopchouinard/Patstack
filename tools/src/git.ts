@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { ToolError } from './errors.ts';
+import { ENOUGH_BYTES } from './loading.ts';
 import { inside, linksFollowed } from './location.ts';
 
 export interface Repository {
@@ -12,7 +13,7 @@ export interface Repository {
   versioned: boolean;
   resolve(ref: string): string | null; // the commit
   hasRemote(): boolean;
-  rootFile(commit: string, name: string): Uint8Array | null; // null: no such file there
+  rootFile(commit: string, name: string): Uint8Array | null; // `ENOUGH_BYTES` at most; null: no such file there
   userName(): string | null;
 }
 
@@ -39,6 +40,8 @@ const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/iu; // SHA-1 or SHA-256
 // What no name of a ref can hold is refused, a suffix such as `~1` and a range included.
 const FULL_REF = /^refs\/(?!.*(?:\.\.|@\{))[^\p{Cc} ~^:?*[\\]+$/su;
 const ORIGIN_HEAD = 'refs/remotes/origin/HEAD';
+// What Git takes for HEAD when the current branch has no commit yet.
+const STAND_IN = /^refs\/(?:(?:tags|heads|remotes|remotes\/HEAD)\/)?HEAD$/u;
 
 /** Whether a value can mean one thing only: `HEAD`, a full object id or the full name of a ref. */
 export const isFullRevision = (value: string): boolean =>
@@ -144,14 +147,20 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     GIT_NO_REPLACE_OBJECTS: '1',
   };
 
-  /** The output of a read, or `null` for the exit status that is an answer: "no". */
-  const read = (args: string[], no?: number): Buffer | null => {
+  /**
+   * The output of a read, or `null` for the exit status that is an answer: "no". With `enough`,
+   * Git is stopped after that many bytes.
+   */
+  const read = (args: string[], no?: number, enough?: number): Buffer | null => {
     const { status, stdout, stderr, error } = spawnSync(program, [...ALWAYS, ...args], {
       cwd: root,
       env: clean,
       stdio: ['ignore', 'pipe', 'pipe'],
-      maxBuffer: MAX_OUTPUT,
+      maxBuffer: enough ?? MAX_OUTPUT,
     });
+    // Node stops Git for too many error messages as well: only a full output counts.
+    const isCut = error !== undefined && 'code' in error && error.code === 'ENOBUFS';
+    if (isCut && enough !== undefined && stdout.length >= enough) return stdout.subarray(0, enough);
     if (error === undefined && status === 0) return stdout;
     if (error === undefined && status === no) return null;
     const why = error?.message ?? stderr.toString().trim();
@@ -195,7 +204,7 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
     versioned: true,
 
     resolve(ref) {
-      // Git takes these two for what they say, whatever refs have their name.
+      // Git takes an id for what it says, whatever refs have its name. HEAD is checked below.
       if (ref !== 'HEAD' && !OBJECT_ID.test(ref)) {
         const refs = read(['rev-parse', '--symbolic', '--all'])?.toString().split('\n') ?? [];
         // Where a full ref is absent or dangling, Git takes a tag or a branch of the same name
@@ -209,6 +218,7 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
       }
       const commit = verify(`${ref}^{commit}`);
       if (commit !== null) {
+        if (ref === 'HEAD' && STAND_IN.test(target(ref))) return null;
         // An id of the other length is no id to this repository: Git takes it for the name of a
         // ref, or for an abbreviation.
         const isOther = OBJECT_ID.test(ref) && ref.length !== commit.length;
@@ -234,7 +244,9 @@ export function openRepository(dir: string, env: NodeJS.ProcessEnv): Repository 
         throw new ToolError('git-failed', `git did not list the root of "${commit}"`);
       }
       const names = listing.slice(header.length).split('\n');
-      return names.includes(name) ? read([...SHOW, `${commit}:${name}`]) : null;
+      return names.includes(name)
+        ? read([...SHOW, `${commit}:${name}`], undefined, ENOUGH_BYTES)
+        : null;
     },
 
     userName() {
